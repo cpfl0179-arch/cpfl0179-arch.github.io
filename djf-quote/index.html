@@ -161,6 +161,7 @@ table.qs tr.tot td{font-weight:700;border-top:3px double #000}
   <button type="button" data-t="sec" class="sec" id="tabbtn-sec" hidden>대표 전용</button>
 </nav>
 <main>
+<div id="demo-banner" hidden></div>
 <section class="tab on" id="tab-up">
   <div class="card">
     <h2>도면을 올리면 견적서가 만들어집니다</h2>
@@ -191,6 +192,7 @@ table.qs tr.tot td{font-weight:700;border-top:3px double #000}
       <button type="button" class="b" id="btn-stop" hidden>중지</button>
       <button type="button" class="b" id="btn-manual">도면 없이 직접 입력</button>
       <button type="button" class="b" data-act="newQuote">새 견적 시작</button>
+      <button type="button" class="b" data-act="demo" id="btn-demo" hidden>예시 보기 (E-215 도면)</button>
       <span class="note" id="read-st"></span>
     </div>
     <div id="read-msg"></div>
@@ -306,6 +308,8 @@ const needFreight=()=>/\b(CIF|CFR|CPT|CIP|DAP|DPU|DDP)\b/i.test(Q.terms.join(" "
 function calcQ(){const its=Q.items.map(it=>({...it,ov:(ADJ.items||{})[it.uid]||{}})),o=calcAll({hdr:{freight:ADJ.freight},items:its},RATES);o.T.freightMissing=!!Q.items.length&&needFreight()&&!isSet(ADJ.freight);o.T.blocked=o.T.blocked||o.T.freightMissing;return o}
 const cap={db:null,user:null,sample:null,downloads:null};
 const LOCAL=!window.claude||typeof window.claude.use!=="function";
+const EXAMPLE={"id": "q_example_e215", "store": {"quotes/q_example_e215": {"id": "q_example_e215", "hdr": {"refNo": "EXAMPLE-E215", "issued": "2026-04-10", "revised": "", "revNo": "0", "messrs": "(거래처명)", "attn": "", "subject": "E-215", "subject2": "TUBESHEET", "prepared": "", "approved": "", "coverDesc": "HEAT EXCHANGER PARTS", "freightDesc": "OCEAN FREIGHT (CIF)"}, "terms": ["Shipment Terms : CIF (destination port)", "Delivery : 9-10 weeks Ex Works after receipt of Purchase Order", "Payment : Cash against Copy of Documents by T/T", "Packing : By Seaworthy Export Packing", "Offer Validity : This offer is valid for 14 days from the date Issued", "Material Origin : South Korea", "Manufacturer : DJF / South Korea", "Overdue Charges : Late interest at rate of 1.5% of outstanding balance per month or maximum rate of 20% (whichever is lower)", "Warranty Period : 1 year from the date of shipment from DJF facility"], "remarks": ["Material supply according to ASME Sec.II, Part A, ED Latest", "Material supply with relevant certificates as per EN 10204 3.1", "Material is originated from South Korea"], "notes": ["MT(PT), UT IS INCLUDED", "This figure is preliminary and subject to change as further work is required"], "items": [{"uid": "i_e215a", "name": "STATIONARY TUBESHEET", "type": "TUBESHEET", "drawNo": "-", "itemNo": "-", "rev": "0", "material": "SA182F5N", "qty": "1", "od": "407", "id": "-", "thk": "45", "lg": "-", "holeD": "25.65", "holeQty": "51", "gv": "Y", "gvCnt": "2", "boltD": "N/A", "boltQty": "N/A", "tapQty": "6", "pp": "Y", "ppCnt": "1", "remark": "-", "dwgText": "부품표 61: OD407 × 45T, 51-Ø25.65 (25.4 OD 튜브, 45° 회전 정사각 31.75 피치), 타이로드 M10×15 탭홀 4, 아이볼트 M16×24 탭홀 2, 파티션 홈 폭 10", "tol": "튜브 확관 5~8%, 홈 3-6-3", "missing": [], "notes": ["재질: 도면 부품표는 SA 182 F5, 견적서에는 SA182F5N으로 기재", "탭홀 6개(M10 4개, M16 2개)는 단가에 따로 넣지 않음"]}, {"uid": "i_e215b", "name": "FLOATING TUBESHEET", "type": "TUBESHEET", "drawNo": "-", "itemNo": "-", "rev": "0", "material": "SA182F5N", "qty": "1", "od": "325", "id": "-", "thk": "50", "lg": "-", "holeD": "25.65", "holeQty": "51", "gv": "Y", "gvCnt": "2", "boltD": "N/A", "boltQty": "N/A", "tapQty": "0", "pp": "N/A", "ppCnt": "1", "remark": "-", "dwgText": "부품표 62: OD325 × 50T, 단차 Ø297, 51-Ø25.65 (25.4 OD 튜브, 45° 회전 정사각 31.75 피치)", "tol": "튜브 확관 5~8%, 홈 3-6-3", "missing": [], "notes": ["재질: 도면 부품표는 SA 182 F5, 견적서에는 SA182F5N으로 기재"]}], "other": ["BAFFLE PLATE OD333 × 4T (부품표 63·64, 73매)", "SUPPORT PLATE OD333 × 4T (부품표 71)"], "updatedAt": "2026-12-01T04:40:00.000Z", "by": ""}, "adj/q_example_e215": {"freight": "500", "items": {"i_e215a": {"matCost": "890000"}, "i_e215b": {"matCost": "711000"}}}, "config/rates": {"fx": "1200", "addUsd": "1", "netDiv": "1.6", "roundW": "1", "hole": "1", "gv": "250", "pp": "100", "bolt": "1", "tap": "0", "loss": "0", "oh": "0", "cont": "0", "margin": "0", "mats": [], "parts": [{"name": "TUBESHEET", "mach": "250", "allow": "1.5", "nde": "50000", "pack": "80"}]}}};
+const DEMO=LOCAL&&!!EXAMPLE&&location.hash==="#example";
 try{const d=ls.get("djfq_draft");if(d)Q=fixQuote(JSON.parse(d))}catch(e){}
 
 /* ---------- helpers ---------- */
@@ -325,7 +329,7 @@ function go(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.
 const scripts={};function loadScript(u){return scripts[u]||(scripts[u]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>{delete scripts[u];no(new Error("load"))};document.head.appendChild(s)}))}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function dbErr(e){const c=e&&e.code;if(c==="invalid_argument")return LOCAL?"대표 전용 탭을 연 뒤에 바꿀 수 있습니다.":"쓰기 권한이 없습니다. 이 페이지의 공유 권한이 기여자 이상이어야 합니다.";if(c==="quota_exceeded")return "저장 공간이 가득 찼습니다. 보관함을 정리해 주세요.";return "서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요."}
-let draftT;function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>ls.set("djfq_draft",JSON.stringify(Q)),400)}
+let draftT;function saveDraft(){if(DEMO)return;clearTimeout(draftT);draftT=setTimeout(()=>ls.set("djfq_draft",JSON.stringify(Q)),400)}
 function typing(box){const a=document.activeElement;return a&&box.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 
 /* ---------- step 2: form ---------- */
@@ -449,6 +453,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);toast("복
 function readJsonFile(inp,fn){const f=inp.files[0];inp.value="";if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(JSON.parse(r.result))}catch(e){toast("읽을 수 없는 파일입니다.")}};r.readAsText(f)}
 function renderLock(){
   if(!LOCAL){$("sec-lock").innerHTML="";return}
+  if(DEMO){$("sec-lock").innerHTML=`<div class="card"><div class="row"><span class="pill ok">예시: 대표 화면</span><span class="note">실제 사용 화면에서는 비밀번호로 잠기는 탭입니다. 아래 단가는 예시이고, 소재비는 견적 금액에서 역산한 값입니다.</span></div></div>`;return}
   const pw=ls.get("djfq_pw");
   $("sec-lock").innerHTML=isAdmin?`<div class="card"><div class="row"><span class="pill ok">대표 화면 열림</span><button type="button" class="b sm" data-act="lock">잠그기</button><button type="button" class="b sm pri" data-act="ratesOut">단가 파일 내보내기</button><span class="note">단가표를 저장한 뒤 내보낸 파일을 직원에게 전달하세요. 파일을 넣은 직원 브라우저에서도 이 탭은 같은 비밀번호로 잠깁니다.</span></div></div>`
   :pw?`<div class="card"><h2>대표 전용 <small>비밀번호를 넣으면 단가표가 열립니다</small></h2><div class="grid"><label class="f" for="pw-in">비밀번호<input id="pw-in" type="password" autocomplete="off"></label></div><div class="row"><button type="button" class="b pri" data-act="unlock">열기</button></div></div>`
@@ -459,6 +464,8 @@ const ACT={
   async setPw(){const a=$("pw-a").value,b=$("pw-b").value;if(a.length<4){toast("비밀번호는 4자 이상으로 정해 주세요.");return}if(a!==b){toast("두 칸의 비밀번호가 다릅니다.");return}ls.set("djfq_pw",await sha(a));setAdmin(true)},
   async unlock(){if(await sha($("pw-in").value)===ls.get("djfq_pw"))setAdmin(true);else toast("비밀번호가 맞지 않습니다.")},
   lock(){setAdmin(false)},
+  demo(){location.hash="#example";location.reload()},
+  demoExit(){location.href=location.pathname},
   ratesOut(){if(ratesDirty){toast("먼저 단가표를 저장해 주세요.");return}saveFile("DJF-단가파일-"+today()+".json",new Blob([JSON.stringify({type:"djf-rates",rates:RATES,pw:ls.get("djfq_pw")||"",at:new Date().toISOString()},null,1)],{type:"application/json"}))},
   quoteOut(){saveFile(fname("json"),new Blob([JSON.stringify({type:"djf-quote",quote:Q,adj:ADJ,at:new Date().toISOString()},null,1)],{type:"application/json"}))},
   copyReq(){const miss=curMissing(calcQ().rows),t=reqText(miss,($("rq-memo")||{}).value||"");const o=$("rq-out");if(o)o.value=t;copyText(t)},
@@ -712,8 +719,8 @@ $("btn-pdf").onclick=async()=>{
 /* ---------- 연결 ---------- */
 function setRatesPill(){const el=$("st-rates"),m={loading:["단가표 확인 중","mute"],ok:[LOCAL?"단가 파일 적용됨":"단가표 연결됨","ok"],empty:[LOCAL?"단가 파일 없음":"단가표 없음","warn"],off:["단가표에 연결되지 않음","bad"]}[ratesState];el.textContent=m[0];el.className="pill "+m[1]}
 function localDb(){
-  let store={};try{store=JSON.parse(ls.get("djfq_local")||"{}")||{}}catch(e){}
-  const subs=[],persist=()=>ls.set("djfq_local",JSON.stringify(store)),fire=()=>subs.slice().forEach(f=>f());
+  let store={};if(DEMO)store=clone(EXAMPLE.store);else try{store=JSON.parse(ls.get("djfq_local")||"{}")||{}}catch(e){}
+  const subs=[],persist=()=>{if(!DEMO)ls.set("djfq_local",JSON.stringify(store))},fire=()=>subs.slice().forEach(f=>f());
   const okW=p=>!/^(config|adj)\//.test(p)||isAdmin,deny=()=>{throw {code:"invalid_argument",message:"locked"}};
   const snap=p=>({id:p.split("/").pop(),exists:p in store,data:()=>p in store?clone(store[p]):undefined});
   const doc=p=>({id:p.split("/").pop(),path:p,get:async()=>snap(p),
@@ -741,7 +748,11 @@ function bootLocal(){
   $("rates-file").onchange=e=>readJsonFile(e.target,o=>{if(!o||o.type!=="djf-rates"||!o.rates){toast("단가 파일이 아닙니다.");return}ratesDirty=false;cap.db.raw("config/rates",o.rates);if(o.pw)ls.set("djfq_pw",o.pw);setAdmin(false);toast("단가 파일을 넣었습니다.")});
   $("btn-qin").onclick=()=>$("quote-file").click();
   $("quote-file").onchange=e=>readJsonFile(e.target,o=>{if(!o||o.type!=="djf-quote"||!o.quote){toast("견적 파일이 아닙니다.");return}const q=fixQuote(o.quote);q.updatedAt=new Date().toISOString();cap.db.raw("quotes/"+q.id,q);cap.db.raw("adj/"+q.id,{freight:(o.adj&&o.adj.freight)||"",items:(o.adj&&o.adj.items)||{}});adjDirty=false;Q=q;adjFor="";subAdj();structural();go("doc");toast("견적 파일을 불러왔습니다.")});
+  if(DEMO){Q=fixQuote(clone(EXAMPLE.store["quotes/"+EXAMPLE.id]));Q.id=EXAMPLE.id;adjFor="";isAdmin=true;$("who").textContent="예시 화면";$("btn-rates-in").hidden=true;
+    const b=$("demo-banner");b.hidden=false;b.innerHTML=`<div class="msg warn"><b>예시 화면입니다.</b> E-215 도면에서 읽은 값과 예시 단가로 만든 견적입니다. 여기서 바꾼 내용은 저장되지 않습니다. <button type="button" class="b sm" data-act="demoExit">실제 사용 화면으로</button></div>`}
+  else if(EXAMPLE)$("btn-demo").hidden=false;
   renderLock();subscribe(cap.db);
+  if(DEMO){structural();renderRates();go("doc")}
 }
 async function boot(){
   renderForm();renderFiles();renderSaved();renderOut();setRatesPill();
