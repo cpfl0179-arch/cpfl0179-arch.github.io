@@ -296,7 +296,7 @@ const REMARKS=["Material supply according to ASME Sec.II, Part A, ED Latest","Ma
 const NOTES=["MT(PT), UT IS INCLUDED","This figure is preliminary and subject to change as further work is required"];
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function blankItem(){return {name:"",type:"",drawNo:"-",itemNo:"",rev:"0",material:"",qty:"1",od:"",id:"-",thk:"",lg:"-",holeD:"N/A",holeQty:"N/A",gv:"N",gvCnt:"2",boltD:"N/A",boltQty:"N/A",tapQty:"0",pp:"N",ppCnt:"1",remark:"-",dwgText:"",tol:"",missing:[],notes:[],uid:"i"+Math.random().toString(36).slice(2,9)}}
+function blankItem(){return {name:"",type:"",drawNo:"-",itemNo:"",rev:"0",material:"",qty:"1",od:"",id:"-",thk:"",lg:"-",holeD:"N/A",holeQty:"N/A",gv:"N",gvCnt:"2",boltD:"N/A",boltQty:"N/A",tapQty:"0",pp:"N/A",ppCnt:"1",remark:"-",dwgText:"",tol:"",missing:[],notes:[],uid:"i"+Math.random().toString(36).slice(2,9)}}
 function newQuote(){return {id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),hdr:{refNo:"",issued:today(),revised:"",revNo:"0",messrs:"",attn:"",subject:"",subject2:"",prepared:ls.get("djfq_prepared")||"",approved:ls.get("djfq_approved")||"",coverDesc:"HEAT EXCHANGER PARTS",freightDesc:"OCEAN FREIGHT (CIF)"},terms:TERMS.slice(),remarks:REMARKS.slice(),notes:NOTES.slice(),items:[],other:[]}}
 function fixQuote(o){const b=newQuote();return {id:o.id||b.id,hdr:{...b.hdr,...(o.hdr||{})},terms:Array.isArray(o.terms)?o.terms:b.terms,remarks:Array.isArray(o.remarks)?o.remarks:b.remarks,notes:Array.isArray(o.notes)?o.notes:b.notes,other:Array.isArray(o.other)?o.other:[],
   items:(Array.isArray(o.items)?o.items:[]).map(i=>{const x={...blankItem(),...i};delete x.ov;x.missing=Array.isArray(i.missing)?i.missing.slice():[];x.notes=Array.isArray(i.notes)?i.notes.slice():[];return x})}}
@@ -345,7 +345,7 @@ function renderForm(){
     ${(it.notes||[]).length?`<div class="msg warn"><b>확인할 점</b><ul class="chk">${it.notes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
     <div class="grid">${F("name")}${F("type",{list:"dl-parts",hint:"단가표의 부품 유형"})}${F("material",{list:"dl-mats"})}${F("qty")}${F("drawNo")}${F("itemNo")}${F("rev")}${F("remark")}</div>
     <div class="sub"><b>치수 (mm)</b><div class="grid">${F("od")}${F("id")}${F("thk")}${F("lg")}</div></div>
-    <div class="sub"><b>홀 · 홈</b><div class="grid">${F("holeD")}${F("holeQty",{hint:"U-튜브는 튜브 수 × 2"})}${F("gv",{opts:["Y","N"]})}${F("gvCnt")}${F("boltD")}${F("boltQty")}${F("tapQty",{hint:"타이로드·아이볼트 탭홀"})}${F("pp",{opts:["Y","N"]})}${F("ppCnt")}</div></div></div>`});
+    <div class="sub"><b>홀 · 홈</b><div class="grid">${F("holeD")}${F("holeQty",{hint:"U-튜브는 튜브 수 × 2"})}${F("gv",{opts:["Y","N","N/A"]})}${F("gvCnt")}${F("boltD")}${F("boltQty")}${F("tapQty",{hint:"타이로드·아이볼트 탭홀"})}${F("pp",{opts:["Y","N/A","N"],hint:"없으면 N/A"})}${F("ppCnt")}</div></div></div>`});
   if((Q.other||[]).length)h+=`<div class="card"><h2>도면에 있지만 견적에 넣지 않은 부품</h2><ul class="chk">${Q.other.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
   h+=`<details class="card"><summary style="cursor:pointer;font-weight:700">거래 조건 · Remark · Note 수정</summary><div class="grid w" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:10px">
   <label class="f" for="k-terms">시트 1 거래 조건 (한 줄에 하나)<textarea id="k-terms" data-k="terms" data-lines="1">${esc(Q.terms.join("\n"))}</textarea></label>
@@ -616,7 +616,7 @@ function applyRead(d){
   if(!arr.length){$("read-msg").innerHTML=`<div class="msg warn">도면에서 견적할 부품을 찾지 못했습니다. 견적할 부품 이름을 적고 다시 읽거나 직접 입력해 주세요.</div>`;return}
   Q.items=arr.slice(0,30).map(a=>{const b=blankItem();["name","type","material","dwgText","tol"].forEach(k=>b[k]=S(a[k]));
     b.drawNo=S(a.drawNo)||"-";b.itemNo=S(a.itemNo);b.rev=S(a.rev)||"0";b.qty=S(a.qty);b.od=S(a.od);b.id=S(a.id)||"-";b.thk=S(a.thk);b.lg=S(a.lg)||"-";
-    b.holeD=S(a.holeD)||"N/A";b.holeQty=S(a.holeQty)||"N/A";b.gv=S(a.gv).toUpperCase()==="Y"?"Y":"N";b.gvCnt=S(a.gvCnt)||"1";b.boltD=S(a.boltD)||"N/A";b.boltQty=S(a.boltQty)||"N/A";b.tapQty=S(a.tapQty)||"0";b.pp=S(a.pp).toUpperCase()==="Y"?"Y":"N";b.ppCnt=S(a.ppCnt)||"1";
+    b.holeD=S(a.holeD)||"N/A";b.holeQty=S(a.holeQty)||"N/A";b.gv=S(a.gv).toUpperCase()==="Y"?"Y":"N";b.gvCnt=S(a.gvCnt)||"1";b.boltD=S(a.boltD)||"N/A";b.boltQty=S(a.boltQty)||"N/A";b.tapQty=S(a.tapQty)||"0";b.pp=S(a.pp).toUpperCase()==="Y"?"Y":"N/A";b.ppCnt=S(a.ppCnt)||"1";
     const ms=new Set((Array.isArray(a.missing)?a.missing:[]).map(S).filter(k=>FLD[k]));["material","qty","od","thk"].forEach(k=>{if(!b[k])ms.add(k)});b.missing=[...ms].filter(k=>!b[k]||b[k]==="N/A");
     b.notes=(Array.isArray(a.notes)?a.notes:[]).map(S).filter(Boolean).slice(0,12);return b});
   Q.other=(Array.isArray(d.otherParts)?d.otherParts:[]).map(S).filter(Boolean).slice(0,20);
