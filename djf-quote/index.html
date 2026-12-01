@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>DJF 견적서 생성기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout idea: one narrow work column of numbered steps for staff; the two quotation sheets shown as real paper; owner-only pricing behind a separate tab */
+:root{
+  --bg:#eef1f5;--panel:#ffffff;--ink:#17212c;--mute:#5c6b7b;--line:#cfd7e0;
+  --accent:#0f4c97;--accent-ink:#ffffff;--soft:#e4edf8;
+  --input:#fffbe6;--ok:#17743a;--okbg:#e3f4e8;--warn:#9a5b00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fdeceb;
+  --display:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --paper:"Carlito",Calibri,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12171d;--panel:#1b222b;--ink:#e6ebf1;--mute:#9aa8b7;--line:#34404d;
+  --accent:#6aa7ee;--accent-ink:#0c1520;--soft:#1f2f45;
+  --input:#2a2a1c;--ok:#6fd08d;--okbg:#17301f;--warn:#f0b454;--warnbg:#3a2c10;--bad:#ff8f86;--badbg:#3b1b19;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12171d;--panel:#1b222b;--ink:#e6ebf1;--mute:#9aa8b7;--line:#34404d;
+  --accent:#6aa7ee;--accent-ink:#0c1520;--soft:#1f2f45;
+  --input:#2a2a1c;--ok:#6fd08d;--okbg:#17301f;--warn:#f0b454;--warnbg:#3a2c10;--bad:#ff8f86;--badbg:#3b1b19;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#form,#req,#sec-lock,#sec-rates,#sec-ov,#sec-cost,#chk-banner,#doc-banner{display:flex;flex-direction:column;gap:14px}
+#chk-banner:empty,#doc-banner:empty,#sec-lock:empty,#sec-rates:empty,#sec-ov:empty,#sec-cost:empty{display:none}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:17px;font-weight:700}
+.top .who{font-size:12px;color:var(--mute)}
+.top .sp{flex:1}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.mute{background:var(--soft);color:var(--mute)}
+nav.tabs{display:flex;gap:4px;padding:10px 20px 0;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav.tabs button{font:inherit;font-weight:500;color:var(--mute);background:none;border:none;border-bottom:3px solid transparent;padding:8px 12px 9px;cursor:pointer;border-radius:6px 6px 0 0}
+nav.tabs button:hover{background:var(--soft)}
+nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+nav.tabs button.sec{margin-left:auto}
+nav.tabs .cnt{display:inline-block;min-width:18px;text-align:center;border-radius:99px;background:var(--bad);color:#fff;font-size:11px;padding:0 5px;margin-left:4px}
+main{max-width:1240px;margin:0 auto;padding:18px 20px 70px;display:flex;flex-direction:column;gap:14px}
+section.tab{display:none;flex-direction:column;gap:14px}section.tab.on{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card>h2{font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card>h2 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+.grid.w{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--input);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+textarea{min-height:96px;resize:vertical}
+label.f.miss input{border-color:var(--bad);background:var(--badbg)}
+label.f .h{font-size:11px}label.f.miss .h{color:var(--bad);font-weight:600}
+button.b{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 13px;cursor:pointer}
+button.b:hover{background:var(--soft)}
+button.b.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+button.b.pri:hover{filter:brightness(1.08)}
+button.b.dng{color:var(--bad)}
+button.b:disabled{opacity:.5;cursor:not-allowed}
+button.b.sm{padding:3px 9px;font-size:12.5px}
+.note{font-size:12.5px;color:var(--mute);margin:0}
+.msg{border-radius:8px;padding:9px 12px;font-size:13px;border:1px solid var(--line)}
+.msg.warn{background:var(--warnbg);color:var(--warn);border-color:transparent}.msg.bad{background:var(--badbg);color:var(--bad);border-color:transparent}.msg.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px 18px;text-align:center;background:var(--soft);cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+.drop.over{border-color:var(--accent)}
+.drop b{font-size:16px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs div{border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12.5px;background:var(--panel);display:flex;gap:6px;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.steps div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.steps b{display:block;color:var(--accent)}
+.wrap{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:5px 7px;text-align:center;white-space:nowrap}
+table.t th{background:var(--soft);font-weight:600}
+table.t td.l{text-align:left}table.t td.r{text-align:right}table.t td.wr{white-space:normal;text-align:left;min-width:200px}
+table.t tr.tot td{font-weight:700;background:var(--soft)}
+table.t input{padding:3px 6px;min-width:80px}
+.itemhd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.itemhd h3{font-size:14.5px}
+.sub{border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.sub>b{font-size:12.5px;color:var(--accent)}
+ul.chk{margin:0;padding-left:18px;font-size:13px}
+.req{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.req .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.req .hd b{font-size:13.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--panel)}
+.kpi b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.kpi span{font-size:12px;color:var(--mute)}
+/* ---- paper: fixed white, matches the 03.03 workbook ---- */
+.paperwrap{overflow-x:auto;padding-bottom:6px}
+.sheetname{font-size:12.5px;font-weight:700;color:var(--mute);margin:2px 0 6px}
+.paper{background:#fff;color:#000;border:1px solid #c5ccd4;margin:0 auto;font-family:var(--paper);line-height:1.3}
+#doc-cover{width:210mm;min-height:297mm;padding:16mm 15mm;font-size:11pt}
+#doc-sheet{width:297mm;min-height:210mm;padding:14mm 10mm;font-size:9pt}
+.cv-top{position:relative;height:54px;text-align:center}
+.cv-top img{position:absolute;left:0;top:0;height:46px}
+.cv-top h1{font-family:var(--paper);font-size:20pt;font-weight:700;text-decoration:underline;line-height:54px}
+.cv-addr{display:flex;justify-content:space-between;font-size:9pt;margin-bottom:16px}
+table.cv-info{width:100%;border-collapse:collapse;margin-bottom:14px}
+table.cv-info td{padding:3px 3px;vertical-align:top}
+table.cv-info td.k{width:74px}table.cv-info td.v{font-weight:700}
+table.cv-info td.k2{width:150px;text-align:right;font-weight:700}table.cv-info td.v2{font-weight:700;width:150px}
+ul.cv-terms{list-style:none;margin:0 0 12px;padding:0;font-size:10.5pt}
+ul.cv-terms li{padding:3px 0 3px 22px;position:relative}
+ul.cv-terms li:before{content:"*";position:absolute;left:8px}
+.cv-grand{display:flex;align-items:flex-end;gap:14px;font-size:12pt;font-weight:700;margin:6px 0 12px 18px}
+.cv-grand .amt{min-width:260px;border-bottom:3px double #000;padding:2px 4px;display:flex;justify-content:space-between}
+table.cv-t{width:100%;border-collapse:collapse}
+table.cv-t th,table.cv-t td{border:1px solid #000;padding:8px 8px;font-weight:700;text-align:center}
+table.cv-t th{font-size:12pt}
+table.cv-t td.a{text-align:right}
+.money{display:flex;justify-content:space-between;gap:6px}
+.qs-box{border:2px solid #000}
+.qs-top{display:flex;align-items:stretch;border-bottom:1px solid #000}
+.qs-top .lg{width:150px;padding:5px 6px}.qs-top .lg img{height:40px}
+.qs-top h1{flex:1;font-family:"Malgun Gothic","IBM Plex Sans KR",var(--paper);font-size:16pt;font-weight:700;text-align:center;align-self:center}
+.qs-top table{border-collapse:collapse;font-size:10pt}
+.qs-top td{border-left:1px solid #000;border-bottom:1px solid #000;padding:4px 14px;text-align:center}
+.qs-top tr:last-child td{border-bottom:none}
+table.qs{width:100%;border-collapse:collapse}
+table.qs th,table.qs td{border:1px solid #000;padding:4px 3px;text-align:center}
+table.qs tr>*:first-child{border-left:none}table.qs tr>*:last-child{border-right:none}
+table.qs tr:first-child>*{border-top:none}
+table.qs th{font-weight:700}
+table.qs td.g{text-align:left;font-weight:700}
+table.qs td.a{text-align:right}
+table.qs tr.tot td{font-weight:700;border-top:3px double #000}
+.qs-rem{padding:14px 6px 16px;font-size:9.5pt}
+.qs-rem b{display:block;text-decoration:underline;margin-top:10px}
+.qs-rem div{padding:3px 0 3px 10px}.qs-rem div span{display:inline-block;width:20px}
+.qs-rem .red{color:#f00;font-weight:700}
+.pend{color:#b3261e;font-weight:700}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#modal .card{max-width:440px;width:100%}
+#busy{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 18px;font-size:13px;display:none;z-index:30;max-width:90vw}
+@media (max-width:520px){main{padding:14px 16px 60px}.top{padding:10px 16px}nav.tabs{padding:8px 12px 0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>DJF 견적서 생성기</h1>
+  <span class="pill mute" id="st-rates">단가표 확인 중</span>
+  <span class="sp"></span>
+  <button type="button" class="b sm" id="btn-rates-in" hidden>단가 파일 불러오기</button><input type="file" id="rates-file" accept=".json,application/json" hidden>
+  <span class="who" id="who"></span>
+</div>
+<nav class="tabs" id="tabs">
+  <button type="button" data-t="up" class="on">① 도면 올리기</button>
+  <button type="button" data-t="chk">② 내용 확인</button>
+  <button type="button" data-t="doc">③ 견적서</button>
+  <button type="button" data-t="req">대표에게 요청<span class="cnt" id="cnt-req" hidden>0</span></button>
+  <button type="button" data-t="box">보관함</button>
+  <button type="button" data-t="sec" class="sec" id="tabbtn-sec" hidden>대표 전용</button>
+</nav>
+<main>
+<section class="tab on" id="tab-up">
+  <div class="card">
+    <h2>도면을 올리면 견적서가 만들어집니다</h2>
+    <div class="steps">
+      <div><b>1. 도면 올리기</b>이미지나 PDF를 끌어다 놓습니다.</div>
+      <div><b>2. 내용 확인</b>읽어 온 치수·수량을 확인하고 거래처를 적습니다.</div>
+      <div><b>3. 견적서 저장</b>시트 1(Estimate)과 시트 2(Quotation Sheet)를 엑셀·PDF로 받습니다.</div>
+    </div>
+    <div id="up-local" hidden style="display:flex;flex-direction:column;gap:10px">
+      <div class="msg">이 주소에서는 도면을 자동으로 읽지 못합니다. 아래 순서로 하면 도면 값을 한 번에 채울 수 있습니다. 직접 입력해도 됩니다.</div>
+      <div class="steps"><div><b>가. 읽기용 문구 복사</b>아래 단추를 누릅니다.</div><div><b>나. Claude에 도면과 함께 붙여넣기</b>도면 파일을 첨부하고 문구를 붙여 보냅니다.</div><div><b>다. 답을 여기에 붙여넣기</b>받은 답 전체를 아래 칸에 붙이고 적용합니다.</div></div>
+      <div class="row"><button type="button" class="b" data-act="copyPrompt">읽기용 문구 복사</button></div>
+      <label class="f" for="paste">Claude가 준 답 붙여넣기<textarea id="paste" placeholder='{"subject":"","items":[...]}'></textarea></label>
+      <div class="row"><button type="button" class="b pri" data-act="applyPaste">결과 적용</button></div>
+    </div>
+    <div id="up-auto" style="display:flex;flex-direction:column;gap:12px">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="도면 파일 선택">
+      <b>도면 파일을 여기에 놓거나 눌러서 선택</b>
+      <span class="note">JPG · PNG · PDF, 여러 장 가능</span>
+      <input type="file" id="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    </div>
+    <label class="f" for="hint">견적할 부품 (비워 두면 도면에 상세가 있는 부품 전체)
+      <input id="hint" placeholder="예: TUBESHEET"></label>
+    <div class="row">
+      <button type="button" class="b pri" id="btn-read" disabled>도면 읽기</button>
+      <button type="button" class="b" id="btn-stop" hidden>중지</button>
+      <button type="button" class="b" id="btn-manual">도면 없이 직접 입력</button>
+      <button type="button" class="b" data-act="newQuote">새 견적 시작</button>
+      <span class="note" id="read-st"></span>
+    </div>
+    <div id="read-msg"></div>
+  </div>
+  <div class="card"><h2>최근 견적 <small>보관함에서 불러오기</small></h2><div id="recent"></div></div>
+</section>
+
+<section class="tab" id="tab-chk">
+  <div id="chk-banner"></div>
+  <div id="form"></div>
+  <div class="row"><button type="button" class="b" id="btn-add">+ 품목 추가</button><span class="sp" style="flex:1"></span><button type="button" class="b pri" data-go="doc">견적서 보기</button></div>
+</section>
+
+<section class="tab" id="tab-doc">
+  <div id="doc-banner"></div>
+  <div class="card">
+    <div class="row">
+      <button type="button" class="b pri" id="btn-xlsx">엑셀 저장 (시트 2장)</button>
+      <button type="button" class="b" id="btn-pdf">PDF 저장</button>
+      <button type="button" class="b" id="btn-save">보관함에 저장</button>
+      <button type="button" class="b" data-act="quoteOut" id="btn-qout" hidden>견적 파일 내보내기</button>
+      <span class="note" id="doc-st"></span>
+    </div>
+  </div>
+  <div><div class="sheetname">시트 1 · Cover.0 (Estimate)</div><div class="paperwrap"><div id="doc-cover" class="paper"></div></div></div>
+  <div><div class="sheetname">시트 2 · Rev.0 (Quotation Sheet)</div><div class="paperwrap"><div id="doc-sheet" class="paper"></div></div></div>
+</section>
+
+<section class="tab" id="tab-req"><div id="req"></div></section>
+<section class="tab" id="tab-box"><div class="card"><h2>보관함 <small>저장한 견적</small></h2><div id="saved"></div><div class="row" id="box-local" hidden><button type="button" class="b" id="btn-qin">견적 파일 불러오기</button><input type="file" id="quote-file" accept=".json,application/json" hidden><span class="note">이 브라우저에만 저장됩니다. 다른 사람과는 견적 파일로 주고받습니다.</span></div></div></section>
+<section class="tab" id="tab-sec">
+  <div id="sec-lock"></div>
+  <div id="sec-rates"></div>
+  <div id="sec-ov"></div>
+  <div id="sec-cost"></div>
+</section>
+</main>
+<div id="modal"><div class="card"><div id="modal-msg"></div><div class="row" style="justify-content:flex-end"><button type="button" class="b" id="modal-no">취소</button><button type="button" class="b pri" id="modal-yes">확인</button></div></div></div>
+<div id="busy" role="status"></div>
+
+<script>
+const LOGO="data:image/png;base64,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";
+const CO={addr:"#597-6, Hwajeon-dong, Gangseo-gu, Busan, South Korea (www.djf.co.kr)",tel:"Tel. +82-51-312-3591~5     Fax +82-51-312-3596"};
+const LIB={excel:"https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js",pdf:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js",pdfw:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js",jspdf:"https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",h2c:"https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"};
+//CALC-START
+const n=v=>{const x=parseFloat(String(v==null?"":v).replace(/,/g,"").replace(/^[Øø∅]/,""));return isFinite(x)?x:0};
+const isSet=v=>v!=null&&String(v).trim()!=="";
+function norm(s){let x=String(s||"").toUpperCase().replace(/GRADE/g,"GR").replace(/CLASS/g,"CL").replace(/TYPE/g,"TP").replace(/^(ASME|ASTM)/,"").replace(/[^A-Z0-9가-힣]/g,"");x=x.replace(/^(ASME|ASTM)/,"");if(/^SA\d/.test(x))x=x.slice(1);return x}
+function findMat(name,R){const k=norm(name);if(!k)return null;return (R.mats||[]).find(m=>norm(m.name)===k)||null}
+function findPart(it,R){const a=norm(it.type),b=norm(it.name);const ps=(R.parts||[]).filter(p=>norm(p.name)).sort((x,y)=>norm(y.name).length-norm(x.name).length);
+  return ps.find(p=>a&&a===norm(p.name))||ps.find(p=>a&&a.includes(norm(p.name)))||ps.find(p=>b&&b.includes(norm(p.name)))||null}
+function emptyRates(){return {fx:"",addUsd:"1",netDiv:"1.6",roundW:"1",hole:"",gv:"",pp:"",bolt:"",tap:"",loss:"0",oh:"0",cont:"0",margin:"0",mats:[],parts:[]}}
+function calcItem(it,R){
+  const od=n(it.od),id=n(it.id),thk=n(it.thk),lg=n(it.lg),q=n(it.qty),ov=it.ov||{},miss=[];
+  const m=findMat(it.material,R),p=findPart(it,R);
+  const dens=m&&n(m.density)?n(m.density):7850;
+  const net=Math.PI/4*(od*od-id*id)*(lg>0?lg:thk)*dens/1e9;
+  const allow=p&&n(p.allow)?n(p.allow):1;
+  let w=net*allow;if(R.roundW!=="0")w=Math.round(w);
+  if(isSet(ov.weight))w=n(ov.weight);
+  let mat=0;
+  if(isSet(ov.matCost))mat=n(ov.matCost);
+  else if(m&&n(m.price)>0)mat=w*n(m.price);
+  else if(isSet(it.material))miss.push({key:"mat:"+norm(it.material),kind:"mat",name:it.material,label:"소재 단가 (원/kg): "+it.material,block:true});
+  if(!p&&isSet(it.type||it.name))miss.push({key:"part:"+norm(it.type||it.name),kind:"part",name:it.type||it.name,label:"부품 유형 단가: "+(it.type||it.name),block:true});
+  const need=(f,label,cond,block)=>{if(cond&&!isSet(R[f]))miss.push({key:"rate:"+f,kind:"rate",field:f,name:f,label,block:!!block})};
+  need("fx","환율 (원/USD)",true,true);
+  need("hole","튜브홀 가공 계수",n(it.holeQty)>0,true);
+  need("gv","튜브홀 홈(G.V) 단가 (원/홈)",it.gv==="Y"&&n(it.holeQty)>0,true);
+  need("pp","패스 파티션(P.P) 단가 (원/mm)",it.pp==="Y",true);
+  need("bolt","볼트홀 단가 (원/개)",n(it.boltQty)>0,true);
+  need("tap","탭홀 단가 (원/개)",n(it.tapQty)>0,false);
+  const nde=isSet(ov.nde)?n(ov.nde):(p?n(p.nde):0);
+  const mach=w*(p?n(p.mach):0);
+  const hole=thk*n(it.holeD)*n(it.holeQty)*n(R.hole);
+  const gv=it.gv==="Y"?n(it.holeQty)*n(R.gv)*(n(it.gvCnt)||1):0;
+  const pp=it.pp==="Y"?od*n(R.pp)*(n(it.ppCnt)||1):0;
+  const bolt=n(it.boltQty)*n(R.bolt)+n(it.tapQty)*n(R.tap);
+  const pack=w*(p?n(p.pack):0);
+  const unit=mat+nde+mach+hole+gv+pp+bolt+pack,other=unit-mat;
+  const adj=(mat*(1+n(R.loss)/100)+other*(1+n(R.oh)/100))*(1+n(R.cont)/100)/(1-Math.min(n(R.margin),99)/100);
+  const blocked=miss.some(x=>x.block)||!(od>0)||!(q>0)||!p||(!isSet(it.material)&&!isSet(ov.matCost));
+  const usd=n(R.fx)?adj/n(R.fx):0;
+  const price=blocked||!(usd>0)?null:Math.ceil(usd-1e-9)+n(R.addUsd);
+  return {net,w,mat,nde,mach,hole,gv,pp,bolt,pack,unit,adj,usd,price,q,miss,blocked:price==null,amount:price==null?0:price*q,
+    unitKg:w?mat/w:0,tMat:mat*q,tNde:nde*q,tMach:(mach+hole+gv+pp+bolt)*q,tPack:pack*q,tAll:unit*q,tW:w*q,
+    supplier:m?m.supplier||"":"",part:p?p.name:""};
+}
+function calcAll(Q,R){
+  const rows=Q.items.map(it=>calcItem(it,R)),s=k=>rows.reduce((a,r)=>a+r[k],0);
+  const T={qty:s("q"),amount:s("amount"),tMat:s("tMat"),tNde:s("tNde"),tMach:s("tMach"),tPack:s("tPack"),tAll:s("tAll"),tW:s("tW")};
+  T.loss=T.tMat*n(R.loss)/100;T.oh=(T.tAll-T.tMat)*n(R.oh)/100;T.cont=(T.tAll+T.loss+T.oh)*n(R.cont)/100;
+  T.est=T.tAll+T.loss+T.oh+T.cont;T.sell=T.est/(1-Math.min(n(R.margin),99)/100);
+  T.ratio=T.tAll?T.tMach/T.tAll:0;T.freight=n(Q.hdr.freight);T.grand=T.amount+T.freight;
+  T.blocked=!rows.length||rows.some(r=>r.blocked);
+  return {rows,T};
+}
+//CALC-END
+
+/* ---------- state ---------- */
+const TERMS=["Shipment Terms : CIF AMBARLI PORT","Delivery : 5-6 weeks Ex Works after receipt of Purchase Order","Payment : Cash against Copy of Documents by T/T","Packing : By Seaworthy Export Packing","Offer Validity : This offer is valid for 14 days from the date Issued","Material Origin : South Korea","Manufacturer : DJF / South Korea","Overdue Charges : Late interest at rate of 1.5% of outstanding balance per month or maximum rate of 20% (whichever is lower)","Warranty Period : 1 year from the date of shipment from DJF facility"];
+const REMARKS=["Material supply according to ASME Sec.II, Part A, ED Latest","Material supply with relevant certificates as per EN 10204 3.1","Material is originated from South Korea"];
+const NOTES=["MT(PT), UT IS INCLUDED","This figure is preliminary and subject to change as further work is required"];
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function blankItem(){return {name:"",type:"",drawNo:"-",itemNo:"",rev:"0",material:"",qty:"1",od:"",id:"-",thk:"",lg:"-",holeD:"N/A",holeQty:"N/A",gv:"N",gvCnt:"2",boltD:"N/A",boltQty:"N/A",tapQty:"0",pp:"N",ppCnt:"1",remark:"-",dwgText:"",tol:"",missing:[],notes:[],uid:"i"+Math.random().toString(36).slice(2,9)}}
+function newQuote(){return {id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),hdr:{refNo:"",issued:today(),revised:"",revNo:"0",messrs:"",attn:"",subject:"",subject2:"",prepared:ls.get("djfq_prepared")||"",approved:window.claude?"Mr. Oh Jong":(ls.get("djfq_approved")||""),coverDesc:"HEAT EXCHANGER PARTS",freightDesc:"OCEAN FREIGHT (CIF)"},terms:TERMS.slice(),remarks:REMARKS.slice(),notes:NOTES.slice(),items:[],other:[]}}
+function fixQuote(o){const b=newQuote();return {id:o.id||b.id,hdr:{...b.hdr,...(o.hdr||{})},terms:Array.isArray(o.terms)?o.terms:b.terms,remarks:Array.isArray(o.remarks)?o.remarks:b.remarks,notes:Array.isArray(o.notes)?o.notes:b.notes,other:Array.isArray(o.other)?o.other:[],
+  items:(Array.isArray(o.items)?o.items:[]).map(i=>{const x={...blankItem(),...i};delete x.ov;x.missing=Array.isArray(i.missing)?i.missing.slice():[];x.notes=Array.isArray(i.notes)?i.notes.slice():[];return x})}}
+let Q=newQuote(),RATES=emptyRates(),ratesState="loading",ratesDirty=false,REQS=[],SAVED=[],isAdmin=false,uid=null,FILES=[],readCtl=null;
+let ADJ={freight:"",items:{}},adjDirty=false,adjUnsub=null,adjFor="";
+const needFreight=()=>/\b(CIF|CFR|CPT|CIP|DAP|DPU|DDP)\b/i.test(Q.terms.join(" "));
+function calcQ(){const its=Q.items.map(it=>({...it,ov:(ADJ.items||{})[it.uid]||{}})),o=calcAll({hdr:{freight:ADJ.freight},items:its},RATES);o.T.freightMissing=!!Q.items.length&&needFreight()&&!isSet(ADJ.freight);o.T.blocked=o.T.blocked||o.T.freightMissing;return o}
+const cap={db:null,user:null,sample:null,downloads:null};
+const LOCAL=!window.claude||typeof window.claude.use!=="function";
+try{const d=ls.get("djfq_draft");if(d)Q=fixQuote(JSON.parse(d))}catch(e){}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const won=v=>Math.round(v).toLocaleString("en-US");
+const f1=v=>v.toLocaleString("en-US",{maximumFractionDigits:1});
+const money=v=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const moneyCell=v=>`<span class="money"><span>$</span><span>${money(v)}</span></span>`;
+function dateEn(s){if(!s)return"";const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return s;return (+m[3])+"-"+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]+"-"+m[1].slice(2)}
+const dia=v=>isFinite(parseFloat(v))&&String(v).trim()!==""&&!/[a-z]/i.test(String(v))?"Ø"+v:v;
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return h.toString(36)}
+function busy(t){const b=$("busy");if(t){b.textContent=t;b.style.display="block"}else b.style.display="none"}
+let toastT;function toast(t){busy(t);clearTimeout(toastT);toastT=setTimeout(()=>busy(""),3200)}
+function ask(msg){return new Promise(res=>{$("modal-msg").textContent=msg;$("modal").style.display="flex";const done=v=>{$("modal").style.display="none";$("modal-yes").onclick=$("modal-no").onclick=null;res(v)};$("modal-yes").onclick=()=>done(true);$("modal-no").onclick=()=>done(false)})}
+function go(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+t));window.scrollTo(0,0)}
+const scripts={};function loadScript(u){return scripts[u]||(scripts[u]=new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>{delete scripts[u];no(new Error("load"))};document.head.appendChild(s)}))}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function dbErr(e){const c=e&&e.code;if(c==="invalid_argument")return LOCAL?"대표 전용 탭을 연 뒤에 바꿀 수 있습니다.":"쓰기 권한이 없습니다. 이 페이지의 공유 권한이 기여자 이상이어야 합니다.";if(c==="quota_exceeded")return "저장 공간이 가득 찼습니다. 보관함을 정리해 주세요.";return "서버에 연결하지 못했습니다. 잠시 뒤 다시 해 주세요."}
+let draftT;function saveDraft(){clearTimeout(draftT);draftT=setTimeout(()=>ls.set("djfq_draft",JSON.stringify(Q)),400)}
+function typing(box){const a=document.activeElement;return a&&box.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
+
+/* ---------- step 2: form ---------- */
+const FLD={name:"ITEM (품명)",type:"부품 유형",material:"재질",qty:"수량",drawNo:"Draw No.",itemNo:"Item No.",rev:"Rev No.",remark:"Remark",od:"OD (외경)",id:"ID (내경)",thk:"THK (두께)",lg:"LG (길이)",holeD:"튜브홀 Ø",holeQty:"튜브홀 수량",gv:"G.V. (홈)",gvCnt:"홀당 홈 수",boltD:"볼트홀 Ø",boltQty:"볼트홀 수량",tapQty:"탭홀 수량",pp:"P.P. (패스 파티션)",ppCnt:"P.P. 홈 수"};
+function fld(path,label,o={}){const v=path.split(".").reduce((a,k)=>a==null?a:a[k],Q),id="k-"+path.replace(/\./g,"-");
+  const h=o.miss?`<span class="h">도면에서 못 찾음 · 입력 필요</span>`:(o.hint?`<span class="h">${esc(o.hint)}</span>`:"");
+  if(o.opts)return `<label class="f" for="${id}">${esc(label)}<select id="${id}" data-k="${path}">${o.opts.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("")}</select>${h}</label>`;
+  return `<label class="f${o.miss?" miss":""}" for="${id}">${esc(label)}<input id="${id}" type="${o.type||"text"}" data-k="${path}" value="${esc(v)}"${o.list?` list="${o.list}"`:""}>${h}</label>`}
+function renderForm(){
+  let h=`<div class="card"><h2>견적 정보 <small>시트 1 상단에 들어갑니다</small></h2><div class="grid w">
+  ${fld("hdr.refNo","Ref. No.",{hint:"예: MM-2612-001"})}${fld("hdr.messrs","Messrs. (거래처)")}${fld("hdr.attn","Attn. (담당자)")}${fld("hdr.subject","Subject (RFQ 번호)")}${fld("hdr.subject2","Subject 2행 (품목)")}
+  ${fld("hdr.issued","Issued on",{type:"date"})}${fld("hdr.revised","Revised on",{type:"date"})}${fld("hdr.revNo","Rev. No.")}${fld("hdr.prepared","Prepared by")}${fld("hdr.approved","Approved by")}
+  ${fld("hdr.freightDesc","운임 항목명",{hint:"운임 금액은 대표가 입력"})}${fld("hdr.coverDesc","시트 1 품목명")}</div></div>`;
+  if(!Q.items.length)h+=`<div class="card"><p class="note">품목이 없습니다. 도면을 올려 읽거나 아래에서 품목을 추가하세요.</p></div>`;
+  Q.items.forEach((it,i)=>{const p="items."+i+".",ms=new Set(it.missing||[]),F=(k,o={})=>fld(p+k,FLD[k],{...o,miss:ms.has(k)});
+    h+=`<div class="card"><div class="itemhd"><h3>품목 ${i+1}</h3><span class="pill mute">${esc(it.name||"품명 없음")}</span><span style="flex:1"></span><button type="button" class="b sm" data-dup="${i}">복제</button><button type="button" class="b sm dng" data-del="${i}">삭제</button></div>
+    ${(it.notes||[]).length?`<div class="msg warn"><b>확인할 점</b><ul class="chk">${it.notes.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+    <div class="grid">${F("name")}${F("type",{list:"dl-parts",hint:"단가표의 부품 유형"})}${F("material",{list:"dl-mats"})}${F("qty")}${F("drawNo")}${F("itemNo")}${F("rev")}${F("remark")}</div>
+    <div class="sub"><b>치수 (mm)</b><div class="grid">${F("od")}${F("id")}${F("thk")}${F("lg")}</div></div>
+    <div class="sub"><b>홀 · 홈</b><div class="grid">${F("holeD")}${F("holeQty",{hint:"U-튜브는 튜브 수 × 2"})}${F("gv",{opts:["Y","N"]})}${F("gvCnt")}${F("boltD")}${F("boltQty")}${F("tapQty",{hint:"타이로드·아이볼트 탭홀"})}${F("pp",{opts:["Y","N"]})}${F("ppCnt")}</div></div></div>`});
+  if((Q.other||[]).length)h+=`<div class="card"><h2>도면에 있지만 견적에 넣지 않은 부품</h2><ul class="chk">${Q.other.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  h+=`<details class="card"><summary style="cursor:pointer;font-weight:700">거래 조건 · Remark · Note 수정</summary><div class="grid w" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));margin-top:10px">
+  <label class="f" for="k-terms">시트 1 거래 조건 (한 줄에 하나)<textarea id="k-terms" data-k="terms" data-lines="1">${esc(Q.terms.join("\n"))}</textarea></label>
+  <label class="f" for="k-remarks">시트 2 * Remark<textarea id="k-remarks" data-k="remarks" data-lines="1">${esc(Q.remarks.join("\n"))}</textarea></label>
+  <label class="f" for="k-notes">시트 2 *Note<textarea id="k-notes" data-k="notes" data-lines="1">${esc(Q.notes.join("\n"))}</textarea></label></div></details>
+  <datalist id="dl-parts">${(RATES.parts||[]).map(p=>`<option value="${esc(p.name)}">`).join("")}</datalist><datalist id="dl-mats">${(RATES.mats||[]).map(m=>`<option value="${esc(m.name)}">`).join("")}</datalist>`;
+  $("form").innerHTML=h;
+}
+function setPath(path,val){const ks=path.split(".");let o=Q;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=val}
+document.addEventListener("input",e=>{const t=e.target,k=t.dataset&&t.dataset.k,r=t.dataset&&t.dataset.r;
+  if(k){setPath(k,t.dataset.lines?t.value.split("\n").filter(x=>x.trim()!==""):t.value);
+    const m=/^items\.(\d+)\.(\w+)$/.exec(k);if(m){const it=Q.items[+m[1]];it.missing=(it.missing||[]).filter(x=>x!==m[2]);const lb=t.closest("label.f");if(lb&&lb.classList.contains("miss")){lb.classList.remove("miss");const hh=lb.querySelector(".h");if(hh)hh.remove()}}
+    if(k==="hdr.prepared")ls.set("djfq_prepared",t.value);if(k==="hdr.approved")ls.set("djfq_approved",t.value);
+    saveDraft();renderOut()}
+  else if(t.dataset&&t.dataset.a){const a=t.dataset.a.split(".");if(a[0]==="freight")ADJ.freight=t.value;else{ADJ.items[a[1]]=ADJ.items[a[1]]||{};ADJ.items[a[1]][a[2]]=t.value}adjDirty=true;const el=$("adj-dirty");if(el)el.hidden=false;renderOut()}
+  else if(r){const ks=r.split(".");let o=RATES;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=t.type==="checkbox"?(t.checked?"1":"0"):t.value;ratesDirty=true;markDirty();renderOut()}});
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.go)go(d.go);
+  else if(d.dup!=null){Q.items.splice(+d.dup+1,0,clone(Q.items[+d.dup]));structural()}
+  else if(d.del!=null){ask("이 품목을 삭제할까요?").then(ok=>{if(ok){Q.items.splice(+d.del,1);structural()}})}
+  else if(d.load){loadSaved(d.load)}
+  else if(d.rm){removeSaved(d.rm)}
+  else if(d.act)ACT[d.act]&&ACT[d.act](d)});
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.t)go(b.dataset.t)});
+$("btn-add").onclick=()=>{Q.items.push(blankItem());structural()};
+$("btn-manual").onclick=()=>{if(!Q.items.length)Q.items.push(blankItem());structural();go("chk")};
+function structural(){saveDraft();renderForm();renderOv();renderOut()}
+
+/* ---------- outputs ---------- */
+function curMissing(rows){const m=new Map();if(Q.items.length&&needFreight()&&!isSet(ADJ.freight))m.set("freight:"+Q.id,{key:"freight:"+Q.id,kind:"freight",quoteId:Q.id,name:"freight",label:"운임 (USD) · "+(Q.terms.find(t=>/shipment/i.test(t))||"CIF 조건"),block:true,items:["견적 전체"]});rows.forEach((r,i)=>r.miss.forEach(x=>{const e=m.get(x.key)||{...x,items:[]};e.items.push(Q.items[i].name||("품목 "+(i+1)));e.block=e.block||x.block;m.set(x.key,e)}));return [...m.values()]}
+const reqId=key=>"r_"+hash(key);
+function renderOut(){
+  const {rows,T}=calcQ(),H=Q.hdr,miss=curMissing(rows);
+  const openN=REQS.filter(r=>r.status==="open").length,notAsked=miss.filter(x=>!REQS.some(r=>r.key===x.key&&r.status==="open")).length;
+  const c=$("cnt-req"),cn=isAdmin?openN:notAsked;c.hidden=!cn;c.textContent=cn;
+  const banner=miss.length?`<div class="msg ${miss.some(x=>x.block)?"bad":"warn"}"><b>대표 입력이 필요한 항목 ${miss.length}건</b> · ${miss.map(x=>esc(x.label)).join(" / ")} <button type="button" class="b sm" data-go="req" style="margin-left:6px">대표에게 요청</button></div>`:"";
+  const basic=!Q.items.length?"":rows.some((r,i)=>!(n(Q.items[i].od)>0)||!(r.q>0)||!isSet(Q.items[i].material)||!isSet(Q.items[i].name))?`<div class="msg bad">품명 · 재질 · OD · 수량이 비어 있는 품목이 있습니다. <button type="button" class="b sm" data-go="chk">② 내용 확인</button>에서 입력해 주세요.</div>`:"";
+  $("chk-banner").innerHTML=banner;$("doc-banner").innerHTML=banner+basic;
+  ["btn-xlsx","btn-pdf"].forEach(id=>$(id).disabled=T.blocked);
+  $("doc-st").textContent=!Q.items.length?"품목이 없습니다.":T.blocked?"단가가 모두 채워지면 저장할 수 있습니다.":"";
+  // sheet 1
+  const pend=`<span class="pend">단가 요청 중</span>`;
+  $("doc-cover").innerHTML=`<div class="cv-top"><img src="${LOGO}" alt="DJF"><h1>Estimate</h1></div>
+  <div class="cv-addr"><span>${esc(CO.addr)}</span><span>${esc(CO.tel)}</span></div>
+  <table class="cv-info"><tr><td class="k">Ref. No. :</td><td class="v">${esc(H.refNo)}</td><td class="k2">Issued on :</td><td class="v2">${esc(dateEn(H.issued))}</td></tr>
+  <tr><td class="k">Messrs. :</td><td class="v">${esc(H.messrs)}</td><td class="k2">Revised on :</td><td class="v2">${esc(dateEn(H.revised))}</td></tr>
+  <tr><td class="k">Attn. :</td><td class="v">${esc(H.attn)}</td><td class="k2">Rev. No. :</td><td class="v2">${esc(H.revNo)}</td></tr>
+  <tr><td class="k">Subject :</td><td class="v"><u>${esc(H.subject)}</u></td><td class="k2">Prepared by :</td><td class="v2">${esc(H.prepared)}</td></tr>
+  <tr><td></td><td class="v">${esc(H.subject2)}</td><td class="k2">Approved by :</td><td class="v2">${esc(H.approved)}</td></tr></table>
+  <ul class="cv-terms">${Q.terms.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+  <div class="cv-grand"><span>Grand Total Amount :</span><span class="amt">${T.blocked?pend:`<span>$</span><span>${money(T.grand)}</span>`}</span></div>
+  <table class="cv-t"><tr><th style="width:9%">No.</th><th>Description</th><th style="width:20%">Q'ty</th><th style="width:21%">Amount</th></tr>
+  <tr><td>1</td><td>${esc(H.coverDesc)}</td><td>${T.qty||""}</td><td class="a">${T.blocked?pend:moneyCell(T.amount)}</td></tr>
+  ${T.freight?`<tr><td>2</td><td>${esc(H.freightDesc)}</td><td></td><td class="a">${moneyCell(T.freight)}</td></tr>`:""}
+  <tr><td colspan="3">TOTAL</td><td class="a">${T.blocked?pend:moneyCell(T.grand)}</td></tr></table>`;
+  // sheet 2
+  let q=`<div class="qs-box"><div class="qs-top"><div class="lg"><img src="${LOGO}" alt="DJF"></div><h1>QUOTATION SHEET</h1><table><tr><td>Date</td><td>${esc(dateEn(H.issued))}</td></tr><tr><td>Rev. No.</td><td>${esc(H.revNo)}</td></tr></table></div>
+  <table class="qs"><tr><th rowspan="4">No.</th><th rowspan="4">ITEM</th><th rowspan="4">Draw<br>No.</th><th rowspan="4">Item<br>No.</th><th rowspan="4">Rev<br>No.</th><th colspan="11">Description</th><th rowspan="4">Remark</th><th rowspan="4">Q'ty</th><th rowspan="4">Unit Price<br>(USD)</th><th rowspan="4">Amount<br>(USD)</th></tr>
+  <tr><th rowspan="3">Material</th><th>TYPE</th><th>SCH</th><th>SIZE</th><th rowspan="3">LG</th><th colspan="5">Hole Details</th><th rowspan="3">P.P.</th></tr>
+  <tr><th rowspan="2">OD</th><th rowspan="2">ID</th><th rowspan="2">THK</th><th colspan="3">Tube Hole</th><th colspan="2">Bolt Hole</th></tr>
+  <tr><th>Ø</th><th>Q'ty</th><th>G.V.</th><th>Ø</th><th>Q'ty</th></tr>
+  <tr><td colspan="20" class="g">${esc(H.subject)}</td></tr>`;
+  rows.forEach((r,i)=>{const it=Q.items[i];q+=`<tr><td>${i+1}</td><td>${esc(it.name)}</td><td>${esc(it.drawNo)}</td><td>${esc(it.itemNo)}</td><td>${esc(it.rev)}</td><td>${esc(it.material)}</td><td>${esc(it.od)}</td><td>${esc(it.id)}</td><td>${esc(it.thk)}</td><td>${esc(it.lg)}</td><td>${esc(dia(it.holeD))}</td><td>${esc(it.holeQty)}</td><td>${esc(it.gv)}</td><td>${esc(dia(it.boltD))}</td><td>${esc(it.boltQty)}</td><td>${esc(it.pp)}</td><td>${esc(it.remark)}</td><td>${esc(it.qty)}</td><td class="a">${r.blocked?pend:moneyCell(r.price)}</td><td class="a">${r.blocked?"":moneyCell(r.amount)}</td></tr>`});
+  q+=`<tr class="tot"><td colspan="17"><u>TOTAL</u></td><td>${T.qty||""}</td><td colspan="2" class="a">${T.blocked?pend:moneyCell(T.amount)}</td></tr></table>
+  <div class="qs-rem"><b>* Remark</b>${Q.remarks.map((t,i)=>`<div><span>${i+1}</span>${esc(t)}</div>`).join("")}<b>*Note</b>${Q.notes.map((t,i)=>`<div class="red"><span>${i+1}</span>${esc(t)}</div>`).join("")}</div></div>`;
+  $("doc-sheet").innerHTML=q;
+  if(!typing($("req")))renderReq(miss);
+  if(isAdmin)renderCost(rows,T);
+}
+
+/* ---------- 대표에게 요청 ---------- */
+function reqInputs(r){const id=r.id,m=r.kind==="mat"?findMat(r.name,RATES):null,p=r.kind==="part"?(RATES.parts||[]).find(x=>norm(x.name)===norm(r.name)):null;
+  const I=(k,label,v)=>`<label class="f" for="rq-${id}-${k}">${label}<input id="rq-${id}-${k}" value="${esc(v==null?"":v)}"></label>`;
+  if(r.kind==="mat")return `<div class="grid">${I("price","단가 (원/kg)",m&&m.price)}${I("density","밀도 (kg/m³)",m?m.density:"7850")}${I("supplier","소재 업체",m&&m.supplier)}</div>`;
+  if(r.kind==="part")return `<div class="grid">${I("mach","가공비 (원/kg)",p&&p.mach)}${I("allow","소재 여유계수",p?p.allow:"1.5")}${I("nde","NDE (원/EA)",p&&p.nde)}${I("pack","포장·검사 (원/kg)",p&&p.pack)}</div>`;
+  if(r.kind==="rate")return `<div class="grid">${I("val","값",RATES[r.field])}</div>`;
+  if(r.kind==="freight")return `<div class="grid">${I("val","운임 (USD)",r.quoteId===Q.id?ADJ.freight:"")}</div>`;
+  return `<label class="f" for="rq-${id}-ans">답변<input id="rq-${id}-ans" value="${esc(r.answer||"")}"></label>`}
+function renderReq(miss){
+  if(!miss)miss=curMissing(calcQ().rows);
+  const open=REQS.filter(r=>r.status==="open"),done=REQS.filter(r=>r.status!=="open");
+  let h=`<div class="card"><h2>이 견적에서 대표 입력이 필요한 항목 <small>소재 단가 · 가공 단가 · 환율 · 운임. 대표가 넣으면 견적서에 바로 반영됩니다</small></h2>`;
+  if(!Q.items.length)h+=`<p class="note">품목이 없습니다.</p>`;
+  else if(!miss.length)h+=`<div class="msg ok">필요한 단가가 모두 있습니다.</div>`;
+  else{h+=`<div class="wrap"><table class="t"><tr><th>필요한 값</th><th>쓰이는 품목</th><th>견적 영향</th><th>상태</th></tr>${miss.map(x=>{const asked=open.some(r=>r.key===x.key);return `<tr><td class="l">${esc(x.label)}</td><td class="l">${esc([...new Set(x.items)].join(", "))}</td><td>${x.block?`<span class="pill bad">금액 계산 불가</span>`:`<span class="pill warn">금액에 미반영</span>`}</td><td>${asked?`<span class="pill warn">요청됨 · 대기</span>`:`<span class="pill mute">미요청</span>`}</td></tr>`}).join("")}</table></div>
+    <label class="f" for="rq-memo">대표에게 남길 말 (선택)<input id="rq-memo" placeholder="예: 납기 급함, 오늘 중 회신 필요"></label>
+    ${LOCAL?`<label class="f" for="rq-out">대표에게 보낼 요청문<textarea id="rq-out" readonly>${esc(reqText(miss,""))}</textarea></label><div class="row"><button type="button" class="b pri" data-act="copyReq">요청문 복사</button><span class="note">메일이나 메신저로 보내세요. 대표가 단가를 넣은 단가 파일을 받아 위쪽 단가 파일 불러오기로 넣으면 반영됩니다. 운임은 견적 파일을 주고받습니다.</span></div>`:`<div class="row"><button type="button" class="b pri" data-act="sendMissing"${cap.db?"":" disabled"}>모두 요청하기</button>${cap.db?"":`<span class="note">서버에 연결되지 않아 요청을 보낼 수 없습니다.</span>`}</div>`}`}
+  if(LOCAL){$("req").innerHTML=h+`</div>`;return}
+  h+=`</div><div class="card"><h2>질문 직접 쓰기 <small>단가를 정하는 데 필요한 것만</small></h2><label class="f" for="rq-text">질문<input id="rq-text" placeholder="예: 이 건은 마진을 몇 %로 잡을까요?"></label><div class="row"><button type="button" class="b" data-act="sendAsk"${cap.db?"":" disabled"}>질문 보내기</button></div></div>
+  <div class="card"><h2>대기 중인 요청 <small>${open.length}건${isAdmin?" · 값을 넣고 반영을 누르세요":""}</small></h2>`;
+  if(!open.length)h+=`<p class="note">대기 중인 요청이 없습니다.</p>`;
+  open.forEach(r=>{h+=`<div class="req"><div class="hd"><span class="pill warn">대기</span><b>${esc(r.label||r.text||"")}</b><span class="note">${esc(r.quote?("견적 "+r.quote):"")}${r.at?" · "+esc(String(r.at).slice(0,10)):""}</span></div>${r.memo?`<p class="note">메모: ${esc(r.memo)}</p>`:""}
+    ${isAdmin?reqInputs(r)+`<div class="row"><button type="button" class="b pri sm" data-act="resolve" data-id="${esc(r.id)}">반영</button><button type="button" class="b sm dng" data-act="dropReq" data-id="${esc(r.id)}">요청 삭제</button></div>`:""}</div>`});
+  h+=`</div>`;
+  if(done.length)h+=`<div class="card"><h2>처리된 요청 <small>${done.length}건</small></h2>${done.slice(0,30).map(r=>`<div class="req"><div class="hd"><span class="pill ok">완료</span><b>${esc(r.label||r.text||"")}</b><span class="note">${r.doneAt?esc(String(r.doneAt).slice(0,10)):""}</span>${isAdmin?`<span style="flex:1"></span><button type="button" class="b sm dng" data-act="dropReq" data-id="${esc(r.id)}">삭제</button>`:""}</div>${r.answer?`<p class="note">답변: ${esc(r.answer)}</p>`:""}</div>`).join("")}</div>`;
+  $("req").innerHTML=h;
+}
+function reqText(miss,memo){return "[DJF 견적 단가 요청]"+(Q.hdr.refNo?" 견적 "+Q.hdr.refNo:"")+(Q.hdr.messrs?" / "+Q.hdr.messrs:"")+"\n"+miss.map((x,i)=>(i+1)+". "+x.label+" (쓰이는 품목: "+[...new Set(x.items)].join(", ")+")").join("\n")+(memo?"\n메모: "+memo:"")}
+async function sha(t){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("djfq:"+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return "h"+hash("djfq:"+t)}}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast("복사했습니다.")}catch(e){toast("복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.")}}
+function readJsonFile(inp,fn){const f=inp.files[0];inp.value="";if(!f)return;const r=new FileReader();r.onload=()=>{try{fn(JSON.parse(r.result))}catch(e){toast("읽을 수 없는 파일입니다.")}};r.readAsText(f)}
+function renderLock(){
+  if(!LOCAL){$("sec-lock").innerHTML="";return}
+  const pw=ls.get("djfq_pw");
+  $("sec-lock").innerHTML=isAdmin?`<div class="card"><div class="row"><span class="pill ok">대표 화면 열림</span><button type="button" class="b sm" data-act="lock">잠그기</button><button type="button" class="b sm pri" data-act="ratesOut">단가 파일 내보내기</button><span class="note">단가표를 저장한 뒤 내보낸 파일을 직원에게 전달하세요. 파일을 넣은 직원 브라우저에서도 이 탭은 같은 비밀번호로 잠깁니다.</span></div></div>`
+  :pw?`<div class="card"><h2>대표 전용 <small>비밀번호를 넣으면 단가표가 열립니다</small></h2><div class="grid"><label class="f" for="pw-in">비밀번호<input id="pw-in" type="password" autocomplete="off"></label></div><div class="row"><button type="button" class="b pri" data-act="unlock">열기</button></div></div>`
+  :`<div class="card"><h2>대표 비밀번호 정하기 <small>이 브라우저에서 처음 한 번</small></h2><div class="grid"><label class="f" for="pw-a">새 비밀번호<input id="pw-a" type="password" autocomplete="off"></label><label class="f" for="pw-b">한 번 더<input id="pw-b" type="password" autocomplete="off"></label></div><div class="row"><button type="button" class="b pri" data-act="setPw">정하고 열기</button></div><p class="note">화면을 가리는 잠금입니다. 단가 파일 자체는 암호화되지 않습니다.</p></div>`;
+}
+function setAdmin(v){isAdmin=v;$("who").textContent=v?"대표 화면 열림":"직원 화면";renderLock();renderRates();renderOv();if(!v){$("sec-cost").innerHTML=""}renderOut()}
+const ACT={
+  async setPw(){const a=$("pw-a").value,b=$("pw-b").value;if(a.length<4){toast("비밀번호는 4자 이상으로 정해 주세요.");return}if(a!==b){toast("두 칸의 비밀번호가 다릅니다.");return}ls.set("djfq_pw",await sha(a));setAdmin(true)},
+  async unlock(){if(await sha($("pw-in").value)===ls.get("djfq_pw"))setAdmin(true);else toast("비밀번호가 맞지 않습니다.")},
+  lock(){setAdmin(false)},
+  ratesOut(){if(ratesDirty){toast("먼저 단가표를 저장해 주세요.");return}saveFile("DJF-단가파일-"+today()+".json",new Blob([JSON.stringify({type:"djf-rates",rates:RATES,pw:ls.get("djfq_pw")||"",at:new Date().toISOString()},null,1)],{type:"application/json"}))},
+  quoteOut(){saveFile(fname("json"),new Blob([JSON.stringify({type:"djf-quote",quote:Q,adj:ADJ,at:new Date().toISOString()},null,1)],{type:"application/json"}))},
+  copyReq(){const miss=curMissing(calcQ().rows),t=reqText(miss,($("rq-memo")||{}).value||"");const o=$("rq-out");if(o)o.value=t;copyText(t)},
+  copyPrompt(){copyText(prompt($("hint").value.trim(),"The attached image(s) or PDF show the drawing; zoom into each view to read small text."))},
+  applyPaste(){const t=$("paste").value,a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<=a){toast("붙여넣은 글에서 결과를 찾지 못했습니다. 답 전체를 붙여 주세요.");return}try{applyRead(JSON.parse(t.slice(a,b+1)));$("paste").value=""}catch(e){toast("결과를 읽지 못했습니다. 답 전체를 다시 붙여 주세요.")}},
+  async sendMissing(){const miss=curMissing(calcQ().rows).filter(x=>!REQS.some(r=>r.key===x.key&&r.status==="open"));if(!miss.length){toast("이미 모두 요청했습니다.");return}
+    const memo=($("rq-memo")||{}).value||"";busy("요청 보내는 중");
+    try{for(const x of miss){const id=reqId(x.key),d={key:x.key,kind:x.kind,name:x.name||"",label:x.label,memo,quote:Q.hdr.refNo||"",by:uid||"",at:new Date().toISOString(),status:"open"};if(x.field)d.field=x.field;if(x.quoteId)d.quoteId=x.quoteId;await cap.db.doc("requests/"+id).set(d)}toast("대표에게 "+miss.length+"건을 요청했습니다.")}catch(e){toast(dbErr(e))}},
+  async sendAsk(){const t=($("rq-text").value||"").trim();if(!t)return;busy("보내는 중");
+    try{await cap.db.collection("requests").add({key:"ask:"+Date.now(),kind:"ask",label:t,memo:"",quote:Q.hdr.refNo||"",by:uid||"",at:new Date().toISOString(),status:"open"});$("rq-text").value="";toast("질문을 보냈습니다.")}catch(e){toast(dbErr(e))}},
+  async resolve(d){const r=REQS.find(x=>x.id===d.id);if(!r||!isAdmin)return;const g=k=>{const el=$("rq-"+r.id+"-"+k);return el?el.value.trim():""};let answer="";
+    if(r.kind==="mat"){if(!(n(g("price"))>0)){toast("단가를 입력해 주세요.");return}let m=findMat(r.name,RATES);if(!m){m={name:r.name};RATES.mats.push(m)}m.price=g("price");m.density=g("density")||"7850";m.supplier=g("supplier")}
+    else if(r.kind==="part"){if(!isSet(g("mach"))){toast("가공비를 입력해 주세요.");return}let p=(RATES.parts||[]).find(x=>norm(x.name)===norm(r.name));if(!p){p={name:r.name};RATES.parts.push(p)}p.mach=g("mach");p.allow=g("allow")||"1";p.nde=g("nde")||"0";p.pack=g("pack")||"0"}
+    else if(r.kind==="rate"){if(!isSet(g("val"))){toast("값을 입력해 주세요. 별도 단가가 없으면 0을 넣습니다.");return}RATES[r.field]=g("val")}
+    else if(r.kind==="freight"){if(!isSet(g("val"))){toast("운임을 입력해 주세요. 없으면 0을 넣습니다.");return}}
+    else{answer=g("ans");if(!answer){toast("답변을 입력해 주세요.");return}}
+    busy("반영하는 중");
+    try{if(r.kind==="freight"){const ref=cap.db.doc("adj/"+r.quoteId),cur=await ref.get(),d=cur.exists?clone(cur.data()):{items:{}};d.freight=g("val");d.updatedAt=new Date().toISOString();await ref.set(d);if(r.quoteId===Q.id){ADJ.freight=d.freight}}
+      else if(r.kind!=="ask")await writeRates();await cap.db.doc("requests/"+r.id).set({...clone(r.raw),status:"done",doneAt:new Date().toISOString(),answer});if(document.activeElement)document.activeElement.blur();toast("반영했습니다.");renderRates();renderOut()}catch(e){toast(dbErr(e))}},
+  async dropReq(d){if(!(await ask("이 요청을 삭제할까요?")))return;try{await cap.db.doc("requests/"+d.id).delete()}catch(e){toast(dbErr(e))}},
+  addMat(){RATES.mats.push({name:"",price:"",density:"7850",supplier:""});ratesDirty=true;renderRates();markDirty()},
+  addPart(){RATES.parts.push({name:"",mach:"",allow:"1.5",nde:"0",pack:"0"});ratesDirty=true;renderRates();markDirty()},
+  delMat(d){RATES.mats.splice(+d.i,1);ratesDirty=true;renderRates();markDirty();renderOut()},
+  delPart(d){RATES.parts.splice(+d.i,1);ratesDirty=true;renderRates();markDirty();renderOut()},
+  async saveRates(){busy("단가표 저장 중");try{await writeRates();toast("단가표를 저장했습니다.");renderRates()}catch(e){toast(dbErr(e))}},
+  costXlsx(){exportXlsx(true)},
+  async saveAdj(){if(!cap.db){toast("서버에 연결되지 않았습니다.");return}busy("저장 중");try{const d=clone(ADJ);d.updatedAt=new Date().toISOString();await cap.db.doc("adj/"+Q.id).set(d);adjDirty=false;const el=$("adj-dirty");if(el)el.hidden=true;toast("이 견적의 조정값을 저장했습니다.")}catch(e){toast(dbErr(e))}},
+  async newQuote(){if(Q.items.length&&!(await ask("지금 작성 중인 견적을 비우고 새로 시작할까요? 보관함에 저장한 견적은 그대로 남습니다.")))return;Q=newQuote();FILES=[];renderFiles();subAdj();structural();go("up")}
+};
+
+/* ---------- 대표 전용 ---------- */
+function markDirty(){const el=$("rates-dirty");if(el)el.hidden=!ratesDirty}
+async function writeRates(){if(!cap.db)throw {code:"unavailable"};const d=clone(RATES);d.mats=d.mats.filter(m=>norm(m.name));d.parts=d.parts.filter(p=>norm(p.name));d.updatedAt=new Date().toISOString();await cap.db.doc("config/rates").set(d);ratesDirty=false;ratesState="ok";setRatesPill()}
+function rin(path,label,hint){const v=path.split(".").reduce((a,k)=>a==null?a:a[k],RATES),id="r-"+path.replace(/\./g,"-");return `<label class="f" for="${id}">${label}<input id="${id}" data-r="${path}" value="${esc(v==null?"":v)}">${hint?`<span class="h">${hint}</span>`:""}</label>`}
+function tin(path){const v=path.split(".").reduce((a,k)=>a==null?a:a[k],RATES),id="r-"+path.replace(/\./g,"-");return `<input id="${id}" aria-label="${path}" data-r="${path}" value="${esc(v==null?"":v)}">`}
+function renderRates(){
+  if(!isAdmin){$("sec-rates").innerHTML="";return}
+  let h=`<div class="card"><h2>단가표 <small>여기에 넣은 값으로 모든 견적이 계산됩니다. 직원 화면에는 이 탭이 보이지 않습니다.</small></h2>
+  ${ratesState==="empty"?`<div class="msg warn">저장된 단가표가 없습니다. 값을 넣고 저장해 주세요.</div>`:""}
+  <div class="sub"><b>공통</b><div class="grid">${rin("fx","환율 (원/USD)")}${rin("addUsd","단가 가산 (USD)","올림 후 더함")}${rin("hole","튜브홀 계수","THK × Ø × 수량 × 계수")}${rin("gv","G.V (원/홈)")}${rin("pp","P.P (원/mm, OD 기준)")}${rin("bolt","볼트홀 (원/개)")}${rin("tap","탭홀 (원/개)","가공비에 포함이면 0")}${rin("netDiv","순중량 환산 (총중량 ÷)")}
+  <label class="f" for="r-roundW">구매중량 kg 단위 반올림<select id="r-roundW" data-r="roundW"><option value="1"${RATES.roundW!=="0"?" selected":""}>예</option><option value="0"${RATES.roundW==="0"?" selected":""}>아니오</option></select></label></div></div>
+  <div class="sub"><b>가산율 (%)</b><div class="grid">${rin("loss","재료 손실","소재비에 가산")}${rin("oh","제조간접비","소재 외 원가에 가산")}${rin("cont","예비비")}${rin("margin","판매 마진","판매가 기준")}</div></div>
+  <div class="sub"><b>소재 단가</b><div class="wrap"><table class="t"><tr><th>재질</th><th>단가 (원/kg)</th><th>밀도 (kg/m³)</th><th>소재 업체</th><th></th></tr>${RATES.mats.map((m,i)=>`<tr><td>${tin("mats."+i+".name")}</td><td>${tin("mats."+i+".price")}</td><td>${tin("mats."+i+".density")}</td><td>${tin("mats."+i+".supplier")}</td><td><button type="button" class="b sm dng" data-act="delMat" data-i="${i}">삭제</button></td></tr>`).join("")}</table></div><div><button type="button" class="b sm" data-act="addMat">+ 재질 추가</button></div></div>
+  <div class="sub"><b>부품 유형별 단가</b><div class="wrap"><table class="t"><tr><th>부품 유형</th><th>가공비 (원/kg)</th><th>소재 여유계수</th><th>NDE (원/EA)</th><th>포장·검사 (원/kg)</th><th></th></tr>${RATES.parts.map((p,i)=>`<tr><td>${tin("parts."+i+".name")}</td><td>${tin("parts."+i+".mach")}</td><td>${tin("parts."+i+".allow")}</td><td>${tin("parts."+i+".nde")}</td><td>${tin("parts."+i+".pack")}</td><td><button type="button" class="b sm dng" data-act="delPart" data-i="${i}">삭제</button></td></tr>`).join("")}</table></div><div><button type="button" class="b sm" data-act="addPart">+ 부품 유형 추가</button></div>
+  <p class="note">품명에 유형 이름이 들어 있으면 그 단가를 씁니다. 예: FIXED TUBESHEET → TUBESHEET</p></div>
+  <div class="row"><button type="button" class="b pri" data-act="saveRates">단가표 저장</button><span class="pill warn" id="rates-dirty"${ratesDirty?"":" hidden"}>저장하지 않은 변경</span></div></div>`;
+  $("sec-rates").innerHTML=h;
+}
+function renderOv(){
+  if(!isAdmin){$("sec-ov").innerHTML="";return}
+  const v=(u,k)=>esc(((ADJ.items||{})[u]||{})[k]||"");
+  $("sec-ov").innerHTML=`<div class="card"><h2>이 견적만 조정 <small>${esc(Q.hdr.refNo||"번호 없음")} · 운임과, 소재 견적을 따로 받은 품목의 원가. 비워 두면 단가표대로 계산</small></h2>
+  <div class="grid"><label class="f" for="a-freight">운임 (USD)<input id="a-freight" data-a="freight" value="${esc(ADJ.freight)}"><span class="h">CIF 등 운임 포함 조건이면 필요. 없으면 0</span></label></div>
+  ${Q.items.length?`<div class="wrap"><table class="t"><tr><th>No</th><th>ITEM</th><th>구매중량 (kg/EA)</th><th>소재비 (원/EA)</th><th>NDE (원/EA)</th></tr>${Q.items.map((it,i)=>`<tr><td>${i+1}</td><td class="l">${esc(it.name)}</td>${["weight","matCost","nde"].map(k=>`<td><input id="a-${it.uid}-${k}" aria-label="${k}" data-a="items.${it.uid}.${k}" value="${v(it.uid,k)}"></td>`).join("")}</tr>`).join("")}</table></div>`:""}
+  <div class="row"><button type="button" class="b pri" data-act="saveAdj">조정값 저장</button><span class="pill warn" id="adj-dirty"${adjDirty?"":" hidden"}>저장하지 않은 변경</span></div></div>`;
+}
+function subAdj(){
+  if(adjFor===Q.id)return;adjFor=Q.id;if(adjUnsub){adjUnsub();adjUnsub=null}ADJ={freight:"",items:{}};adjDirty=false;
+  if(!cap.db)return;
+  adjUnsub=cap.db.doc("adj/"+Q.id).onSnapshot(sn=>{if(adjDirty)return;const d=sn.exists?clone(sn.data()):{};ADJ={freight:d.freight==null?"":String(d.freight),items:d.items&&typeof d.items==="object"?d.items:{}};if(isAdmin&&!typing($("sec-ov")))renderOv();renderOut()},()=>{});
+}
+function renderCost(rows,T){
+  const fx=n(RATES.fx)||1;
+  let c=`<div class="card"><h2>현재 견적 원가 <small>${esc(Q.hdr.refNo||"번호 없음")} · 시트 2 오른쪽 원가 열과 같은 구성</small></h2>
+  <div class="kpi"><div><b>${T.blocked?"–":"$ "+money(T.grand)}</b><span>Grand Total (운임 포함)</span></div><div><b>${won(T.tAll)} 원</b><span>총비용</span></div><div><b>${(T.ratio*100).toFixed(1)} %</b><span>가공비 / 총비용</span></div><div><b>${f1(T.tW)} kg</b><span>총중량 · 순중량 ${f1(n(RATES.netDiv)?T.tW/n(RATES.netDiv):0)} kg</span></div></div>
+  <div class="wrap"><table class="t"><tr><th>No</th><th>ITEM</th><th>부품 유형</th><th>중량</th><th>총중량</th><th>단가(원/kg)</th><th>소재비</th><th>NDE</th><th>가공비</th><th>튜브홀</th><th>G.V</th><th>P.P</th><th>볼트·탭홀</th><th>포장/검사</th><th>개당총비용</th><th>USD 환산</th><th>견적단가</th><th>총소재비</th><th>총검사비</th><th>총가공비</th><th>총포장비</th><th>총비용</th></tr>`;
+  rows.forEach((r,i)=>{c+=`<tr><td>${i+1}</td><td class="l">${esc(Q.items[i].name)}</td><td>${esc(r.part||"미등록")}</td><td>${f1(r.w)}</td><td>${f1(r.tW)}</td><td class="r">${won(r.unitKg)}</td><td class="r">${won(r.mat)}</td><td class="r">${won(r.nde)}</td><td class="r">${won(r.mach)}</td><td class="r">${won(r.hole)}</td><td class="r">${won(r.gv)}</td><td class="r">${won(r.pp)}</td><td class="r">${r.bolt?won(r.bolt):"-"}</td><td class="r">${won(r.pack)}</td><td class="r"><b>${won(r.unit)}</b></td><td class="r">${r.usd.toFixed(2)}</td><td class="r"><b>${r.blocked?"단가 없음":"$ "+money(r.price)}</b></td><td class="r">${won(r.tMat)}</td><td class="r">${won(r.tNde)}</td><td class="r">${won(r.tMach)}</td><td class="r">${won(r.tPack)}</td><td class="r">${won(r.tAll)}</td></tr>`});
+  c+=`<tr class="tot"><td colspan="4">합계</td><td>${f1(T.tW)}</td><td colspan="12"></td><td class="r">${won(T.tMat)}</td><td class="r">${won(T.tNde)}</td><td class="r">${won(T.tMach)}</td><td class="r">${won(T.tPack)}</td><td class="r">${won(T.tAll)}</td></tr></table></div>
+  <p class="note">견적단가 = 올림(개당총비용 × 가산율 ÷ 환율) + ${esc(RATES.addUsd)} USD</p>
+  <div class="wrap"><table class="t" style="max-width:720px"><tr><th>구분</th><th>기준</th><th>원</th><th>USD</th></tr>`;
+  const row=(b,d,v,cls)=>`<tr${cls?` class="${cls}"`:""}><td class="l">${b}</td><td class="l">${d}</td><td class="r">${won(v)}</td><td class="r">${money(v/fx)}</td></tr>`;
+  c+=row("소재","소재 구매",T.tMat)+row("가공","선삭·튜브홀·홈·P.P·볼트/탭홀",T.tMach)+row("검사","NDE",T.tNde)+row("포장","포장/검사",T.tPack)+row("직접원가 합계","",T.tAll,"tot")+row("재료 손실",esc(RATES.loss)+" %",T.loss)+row("제조간접비",esc(RATES.oh)+" %",T.oh)+row("예비비",esc(RATES.cont)+" %",T.cont)+row("총 원가","",T.est,"tot")+row("판매가","마진 "+esc(RATES.margin)+" %",T.sell,"tot");
+  c+=`</table></div><div class="row"><button type="button" class="b" data-act="costXlsx"${T.blocked?" disabled":""}>원가 열 포함 엑셀 저장</button></div></div>`;
+  $("sec-cost").innerHTML=c;
+}
+
+/* ---------- 보관함 ---------- */
+function renderSaved(){
+  const list=SAVED.length?`<div class="wrap"><table class="t"><tr><th>Ref. No.</th><th>거래처</th><th>Subject</th><th>품목</th><th>저장일</th><th></th></tr>${SAVED.map(s=>`<tr><td class="l">${esc(s.hdr&&s.hdr.refNo||"")}</td><td class="l">${esc(s.hdr&&s.hdr.messrs||"")}</td><td class="l">${esc((s.hdr&&s.hdr.subject||"")+" "+(s.hdr&&s.hdr.subject2||""))}</td><td>${(s.items||[]).length}</td><td>${esc(String(s.updatedAt||"").slice(0,10))}</td><td><button type="button" class="b sm" data-load="${esc(s.id)}">불러오기</button> <button type="button" class="b sm dng" data-rm="${esc(s.id)}">삭제</button></td></tr>`).join("")}</table></div>`:`<p class="note">${cap.db?"저장한 견적이 없습니다.":"서버에 연결되면 저장한 견적이 여기에 보입니다."}</p>`;
+  $("saved").innerHTML=list;$("recent").innerHTML=SAVED.length?`<div class="row">${SAVED.slice(0,6).map(s=>`<button type="button" class="b sm" data-load="${esc(s.id)}">${esc((s.hdr&&s.hdr.refNo)||"번호 없음")} · ${esc((s.hdr&&s.hdr.subject2)||(s.hdr&&s.hdr.messrs)||"")}</button>`).join("")}</div>`:`<p class="note">${cap.db?"저장한 견적이 없습니다.":"서버 연결을 확인하는 중입니다."}</p>`;
+}
+function loadSaved(id){const s=SAVED.find(x=>x.id===id);if(!s)return;Q=fixQuote(clone(s));Q.id=id;adjFor="";subAdj();structural();go("doc");toast("불러왔습니다.")}
+async function removeSaved(id){if(!(await ask("보관함에서 이 견적을 삭제할까요?")))return;try{await cap.db.doc("quotes/"+id).delete()}catch(e){toast(dbErr(e))}}
+$("btn-save").onclick=async()=>{if(!cap.db){toast("서버에 연결되지 않아 저장할 수 없습니다.");return}busy("저장 중");try{const d=clone(Q);d.updatedAt=new Date().toISOString();d.by=uid||"";await cap.db.doc("quotes/"+Q.id).set(d);toast("보관함에 저장했습니다.")}catch(e){toast(dbErr(e))}};
+
+/* ---------- 도면 읽기 ---------- */
+const drop=$("drop"),fileIn=$("file");
+drop.onclick=()=>fileIn.click();drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fileIn.click()}};
+fileIn.onchange=()=>{addFiles(fileIn.files);fileIn.value=""};
+["dragenter","dragover"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(v=>drop.addEventListener(v,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+function addFiles(fl){for(const f of fl){if(/^image\/(jpeg|png|webp)$/.test(f.type)||f.type==="application/pdf"||/\.pdf$/i.test(f.name))FILES.push(f)}renderFiles()}
+function renderFiles(){$("thumbs").innerHTML=FILES.map((f,i)=>`<div>${esc(f.name)} <button type="button" class="b sm" data-act="rmFile" data-i="${i}">빼기</button></div>`).join("");$("btn-read").disabled=!FILES.length}
+ACT.rmFile=d=>{FILES.splice(+d.i,1);renderFiles()};
+function toBlob(cv){return new Promise(r=>cv.toBlob(r,"image/jpeg",0.93))}
+function crop(src,x,y,w,h,maxPx){const s=Math.min(1,Math.sqrt(maxPx/(w*h))),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(w*s));cv.height=Math.max(1,Math.round(h*s));const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(src,x,y,w,h,0,0,cv.width,cv.height);return cv}
+function tiles(src,maxTiles){const W=src.width,H=src.height,MP=1.15e6,out=[crop(src,0,0,W,H,MP)];let N=Math.min(maxTiles,Math.ceil(W*H/MP));if(N<2)return out;
+  let cols=Math.max(1,Math.round(Math.sqrt(N*W/H))),rws=Math.max(1,Math.ceil(N/cols));while(cols*rws>maxTiles){if(cols>=rws&&cols>1)cols--;else if(rws>1)rws--;else break}
+  if(cols*rws<2)return out;const tw=W/cols,th=H/rws,o=0.08;
+  for(let r=0;r<rws;r++)for(let c=0;c<cols;c++){const x0=Math.max(0,(c-o)*tw),y0=Math.max(0,(r-o)*th),x1=Math.min(W,(c+1+o)*tw),y1=Math.min(H,(r+1+o)*th);out.push(crop(src,x0,y0,x1-x0,y1-y0,MP))}
+  out.grid=[cols,rws];return out}
+async function fileToCanvases(f){
+  if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){await loadScript(LIB.pdf);const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=LIB.pdfw;const doc=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise,out=[];
+    for(let p=1;p<=Math.min(doc.numPages,4);p++){const pg=await doc.getPage(p),v0=pg.getViewport({scale:1}),sc=Math.min(4,4200/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc}),cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:g,viewport:vp}).promise;out.push(cv)}return out}
+  const bmp=await createImageBitmap(f),cv=document.createElement("canvas");cv.width=bmp.width;cv.height=bmp.height;cv.getContext("2d").drawImage(bmp,0,0);return [cv]}
+function prompt(hint,layout){return `You are reading a fabrication drawing so a Korean manufacturer of heat-exchanger and pressure-vessel parts (forged tubesheets, flanges, rings, covers, baffles) can price the machined parts.
+
+IMAGES: ${layout} Read small text and dimensions from the zoomed tiles, and use the overview to see which view each tile belongs to.
+
+Staff note on which parts to quote: ${hint?JSON.stringify(hint):"(none given)"}.
+If the staff note names parts, return only those parts. Otherwise return the parts whose own dimensioned detail appears in this drawing (for example a tubesheet detail with outside diameter, thickness and hole data). Parts that are only called out or listed go in "otherParts".
+
+Reply with ONLY one JSON object, no other text:
+{"subject":"","drawingNo":"","items":[{"name":"","type":"","drawNo":"","itemNo":"","rev":"","material":"","qty":"","od":"","id":"","thk":"","lg":"","holeD":"","holeQty":"","gv":"N","gvCnt":"","boltD":"","boltQty":"","tapQty":"","pp":"N","ppCnt":"","dwgText":"","tol":"","missing":[],"notes":[]}],"otherParts":[]}
+
+Field rules (all values are strings; use "" when the drawing does not show it, never guess):
+- name: part name in English capitals as a quotation line, e.g. "FIXED TUBESHEET".
+- type: one of these known part types when it fits: ${JSON.stringify((RATES.parts||[]).map(p=>p.name))}; otherwise a short English part type such as "BAFFLE" or "FLANGE".
+- drawNo, itemNo, rev: drawing number, item/tag number, revision from the title block.
+- material: material specification as written. Known spellings to reuse when they are the same material: ${JSON.stringify((RATES.mats||[]).map(m=>m.name))}.
+- qty: number of pieces of this part, only if the drawing or parts list states it.
+- od: largest outside diameter of the finished part in mm. id: inside diameter (bore) in mm, "" for a solid disc. thk: thickness in mm. lg: length in mm for long parts such as pipes or shells, otherwise "".
+- holeD: diameter of the tube holes drilled in THIS part (the hole size, not the tube outside diameter). holeQty: number of tube holes; for a U-tube bundle each U-tube needs two holes, so holeQty = number of U-tubes × 2.
+- gv: "Y" if the tube holes have expansion grooves, else "N". gvCnt: grooves per hole.
+- boltD, boltQty: bolt hole diameter and count (through holes on a bolt circle).
+- tapQty: number of threaded holes (tie-rod tapped holes, lifting eyebolt holes and similar).
+- pp: "Y" if the part has pass-partition grooves, else "N". ppCnt: number of such grooves.
+- dwgText: the key dimensions as written on the drawing, in one line. tol: tolerances and surface-finish notes that affect machining, in one line.
+- missing: the keys among ["material","qty","od","thk","holeD","holeQty","itemNo"] that a price needs and this drawing does not show.
+- notes: short Korean sentences for things a person must double-check: values that conflict between views, anything you derived (e.g. "U-튜브 579개 × 2 = 1158홀로 계산"), or text that was hard to read.
+- subject: project or RFQ number if shown. otherParts: short strings such as "BAFFLE Ø1144 (상세 없음)".`}
+const SERR={not_granted:"Claude 사용을 허용해야 도면을 읽을 수 있습니다.",sampling_disabled:"이 계정에서는 도면 자동 읽기를 쓸 수 없습니다.",images_unavailable:"이 화면에서는 이미지를 보낼 수 없습니다. 직접 입력을 이용해 주세요.",rate_limited:"지금은 요청이 많습니다. 잠시 뒤 다시 눌러 주세요.",session_expired:"로그인이 만료되었습니다. 다시 로그인해 주세요.",image_rejected:"읽을 수 없는 파일입니다. 다른 이미지로 올려 주세요.",refused:"이 도면은 읽을 수 없습니다. 직접 입력을 이용해 주세요.",invalid_json:"도면을 읽었지만 결과가 온전하지 않습니다. 다시 눌러 주세요.",cancelled:""};
+$("btn-stop").onclick=()=>{if(readCtl)readCtl.abort()};
+$("btn-read").onclick=async()=>{
+  const msg=$("read-msg"),st=$("read-st");msg.innerHTML="";
+  if(!cap.sample){msg.innerHTML=`<div class="msg warn">이 화면에서는 도면 자동 읽기를 쓸 수 없습니다. 직접 입력을 이용해 주세요.</div>`;return}
+  const lim=await cap.sample.limits().catch(()=>null);
+  if(!lim||!lim.images){msg.innerHTML=`<div class="msg warn">이 화면에서는 이미지를 보낼 수 없습니다. 직접 입력을 이용해 주세요.</div>`;return}
+  $("btn-read").disabled=true;$("btn-stop").hidden=false;st.textContent="도면을 준비하는 중";
+  try{
+    let pages=[];for(const f of FILES){try{pages=pages.concat(await fileToCanvases(f))}catch(e){throw {code:"prep",message:f.name}}}
+    const max=Math.max(1,lim.images.maxCount||1);if(pages.length>max)pages=pages.slice(0,max);
+    const per=Math.max(0,Math.min(9,Math.floor(max/pages.length)-1));let blobs=[],parts=[],k=1;
+    for(let i=0;i<pages.length;i++){const ts=tiles(pages[i],per);for(const cv of ts)blobs.push(await toBlob(cv));
+      parts.push(ts.length>1?`Image ${k} is the whole of page ${i+1} reduced; images ${k+1} to ${k+ts.length-1} are zoomed, overlapping tiles of that same page in a ${ts.grid[0]}-column by ${ts.grid[1]}-row grid, in reading order (left to right, then top to bottom).`:`Image ${k} is the whole of page ${i+1}.`);k+=ts.length}
+    st.textContent="도면을 읽는 중 · 1~2분 걸릴 수 있습니다";readCtl=new AbortController();
+    const data=await cap.sample.json(prompt($("hint").value.trim(),parts.join(" ")),{images:blobs,modelTier:"complex",signal:readCtl.signal,onText:({text})=>{st.textContent="도면을 읽는 중 · "+text.length+"자 받음"}});
+    applyRead(data);
+  }catch(e){const c=e&&e.code;if(c==="prep")msg.innerHTML=`<div class="msg bad">${esc(e.message)} 파일을 열 수 없습니다. PDF는 이미지(JPG·PNG)로 저장해서 올려 주세요.</div>`;else if(c!=="cancelled")msg.innerHTML=`<div class="msg bad">${esc(SERR[c]||"도면을 읽지 못했습니다. 잠시 뒤 다시 눌러 주세요.")}</div>`}
+  finally{$("btn-read").disabled=!FILES.length;$("btn-stop").hidden=true;st.textContent="";readCtl=null}
+};
+function applyRead(d){
+  const S=v=>v==null?"":String(v).trim(),arr=Array.isArray(d&&d.items)?d.items:[];
+  if(!arr.length){$("read-msg").innerHTML=`<div class="msg warn">도면에서 견적할 부품을 찾지 못했습니다. 견적할 부품 이름을 적고 다시 읽거나 직접 입력해 주세요.</div>`;return}
+  Q.items=arr.slice(0,30).map(a=>{const b=blankItem();["name","type","material","dwgText","tol"].forEach(k=>b[k]=S(a[k]));
+    b.drawNo=S(a.drawNo)||"-";b.itemNo=S(a.itemNo);b.rev=S(a.rev)||"0";b.qty=S(a.qty);b.od=S(a.od);b.id=S(a.id)||"-";b.thk=S(a.thk);b.lg=S(a.lg)||"-";
+    b.holeD=S(a.holeD)||"N/A";b.holeQty=S(a.holeQty)||"N/A";b.gv=S(a.gv).toUpperCase()==="Y"?"Y":"N";b.gvCnt=S(a.gvCnt)||"1";b.boltD=S(a.boltD)||"N/A";b.boltQty=S(a.boltQty)||"N/A";b.tapQty=S(a.tapQty)||"0";b.pp=S(a.pp).toUpperCase()==="Y"?"Y":"N";b.ppCnt=S(a.ppCnt)||"1";
+    const ms=new Set((Array.isArray(a.missing)?a.missing:[]).map(S).filter(k=>FLD[k]));["material","qty","od","thk"].forEach(k=>{if(!b[k])ms.add(k)});b.missing=[...ms].filter(k=>!b[k]||b[k]==="N/A");
+    b.notes=(Array.isArray(a.notes)?a.notes:[]).map(S).filter(Boolean).slice(0,12);return b});
+  Q.other=(Array.isArray(d.otherParts)?d.otherParts:[]).map(S).filter(Boolean).slice(0,20);
+  if(!Q.hdr.subject&&S(d.subject))Q.hdr.subject=S(d.subject);
+  if(!Q.hdr.subject2)Q.hdr.subject2=Q.items.length===1?(Q.items[0].type||Q.items[0].name):"";
+  structural();go("chk");toast("도면에서 "+Q.items.length+"개 품목을 읽었습니다. 내용을 확인해 주세요.");
+}
+
+/* ---------- 저장 (엑셀 · PDF) ---------- */
+async function saveFile(filename,blob){
+  if(cap.downloads){try{await cap.downloads.save({filename,data:blob});toast("저장했습니다.")}catch(e){const c=e&&e.code;if(c!=="declined")toast(c==="host_unavailable"?"이 앱에서는 파일을 저장할 수 없습니다. 컴퓨터 브라우저에서 열어 주세요.":"파일을 저장하지 못했습니다.")}return}
+  if(window.claude){toast("이 화면에서는 파일 저장을 쓸 수 없습니다.");return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();a.remove()}
+function fname(ext){const H=Q.hdr;return ([H.refNo,H.subject,H.subject2].filter(Boolean).join(" ")||"DJF Estimate").replace(/[\\/:*?"<>|]/g,"_")+"."+ext}
+const numOr=v=>{const s=String(v==null?"":v).trim();return s!==""&&/^-?[\d,]*\.?\d+$/.test(s)?parseFloat(s.replace(/,/g,"")):s};
+async function exportXlsx(withCost){
+  const {rows,T}=calcQ();if(T.blocked)return;busy("엑셀 만드는 중");
+  try{await loadScript(LIB.excel)}catch(e){toast("엑셀 기능을 불러오지 못했습니다. 네트워크를 확인해 주세요.");return}
+  try{
+  const H=Q.hdr,wb=new ExcelJS.Workbook(),USD='_-[$$-409]* #,##0.00_ ;_-[$$-409]* \\-#,##0.00\\ ;_-[$$-409]* "-"??_ ;_-@_ ',thin={style:"thin"},med={style:"medium"},dbl={style:"double"};
+  const logo=wb.addImage({base64:LOGO,extension:"png"});
+  const F=(o={})=>({name:"Calibri",size:11,...o}),mid=(h,o={})=>({vertical:"middle",horizontal:h,...o});
+  const dv=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):(s||"")};
+  /* sheet 1 */
+  const c=wb.addWorksheet("Cover.0",{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:"portrait",scale:88,margins:{left:0.7,right:0.7,top:0.75,bottom:0.75,header:0.3,footer:0.3}}});
+  [2.33,5.89,13.22,14.78,14.78,17.11,18].forEach((w,i)=>c.getColumn(i+1).width=w);
+  const set=(ws,a,v,font,al,fmt)=>{const x=ws.getCell(a);x.value=v;x.font=font||F();x.alignment=al||mid("left");if(fmt)x.numFmt=fmt;return x};
+  c.mergeCells("A1:G1");set(c,"A1","Estimate",F({size:20,bold:true,underline:true}),mid("center"));c.getRow(1).height=40.5;c.addImage(logo,{tl:{col:0.05,row:0.05},ext:{width:122,height:47}});
+  set(c,"A2",CO.addr,F({size:9}));set(c,"G2",CO.tel,F({size:9}),mid("right"));c.getRow(2).height=13.5;
+  const info=[["Ref. No. :",H.refNo,"Issued on : ",dv(H.issued)],["Messrs. : ",H.messrs,"Revised on : ",dv(H.revised)],["Attn. :",H.attn,"Rev. No. : ",numOr(H.revNo)],["Subject : ",H.subject,"Prepared by : ",H.prepared],["",H.subject2,"Approved by : ",H.approved]];
+  info.forEach((r,i)=>{const R=4+i;c.getRow(R).height=18.95;set(c,"A"+R,r[0]);set(c,"C"+R,r[1],F({bold:true,underline:i===3}));set(c,"F"+R,r[2],F({bold:true}),mid("right"));set(c,"G"+R,r[3],F({bold:true}),mid("left"),r[3] instanceof Date?'[$-409]d"-"mmm"-"yy;@':undefined)});
+  let R=10;Q.terms.forEach(t=>{c.getRow(R).height=19.5;set(c,"A"+R,"*",F(),mid("center"));set(c,"B"+R,t);R++});
+  const gR=R,hR=gR+2,r1=hR+1,r2=T.freight?hR+2:0,tR=hR+(T.freight?3:2);
+  const rev={tot:8+rows.length};
+  c.getRow(gR).height=32.25;c.mergeCells(`A${gR}:C${gR}`);set(c,"A"+gR,"Grand Total Amount :",F({size:12,bold:true}),mid("center"));c.mergeCells(`D${gR}:E${gR}`);set(c,"D"+gR,{formula:"G"+tR,result:T.grand},F({size:12,bold:true}),mid("center"),USD);["D","E"].forEach(k=>c.getCell(k+gR).border={bottom:dbl});
+  c.getRow(gR+1).height=10.5;
+  const line=(Rn,no,desc,qty,amt,font)=>{c.getRow(Rn).height=27.75;if(no==="TOTAL"){c.mergeCells(`A${Rn}:F${Rn}`);set(c,"A"+Rn,"TOTAL",font,mid("center"))}else{c.mergeCells(`A${Rn}:B${Rn}`);c.mergeCells(`C${Rn}:E${Rn}`);set(c,"A"+Rn,no,font,mid("center"));set(c,"C"+Rn,desc,font,mid("center"));set(c,"F"+Rn,qty,font,mid("center"))}
+    set(c,"G"+Rn,amt,font,mid("center"),typeof amt==="string"?undefined:USD);for(let k=1;k<=7;k++)c.getCell(Rn,k).border={top:thin,bottom:thin,left:thin,right:thin}};
+  line(hR,"No.","Description","Q'ty","Amount",F({size:12,bold:true}));
+  line(r1,1,H.coverDesc,{formula:`'Rev.0'!S${rev.tot}`,result:T.qty},{formula:`'Rev.0'!T${rev.tot}`,result:T.amount},F({bold:true}));
+  if(r2)line(r2,2,H.freightDesc,"",T.freight,F({bold:true}));
+  line(tR,"TOTAL","","",{formula:`SUM(G${r1}:G${tR-1})`,result:T.grand},F({bold:true}));
+  c.pageSetup.printArea=`A1:G${tR}`;
+  /* sheet 2 */
+  const s=wb.addWorksheet("Rev.0",{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:"landscape",scale:68,margins:{left:0.236,right:0.236,top:0.748,bottom:0.748,header:0.315,footer:0.315}}});
+  [4.44,17.55,6.89,10.5,6.33,12.11,8.44,8.33,8.89,8.89,8.44,8.33,8.89,8.89,8.89,8.89,8.89,11.11,6.55,11.66,12.33].forEach((w,i)=>s.getColumn(i+1).width=w);s.getColumn(7).hidden=true;
+  const f10=(o={})=>F({size:10,...o}),ctr=mid("center",{wrapText:true});
+  s.mergeCells("A1:E2");s.mergeCells("F1:S2");set(s,"F1","QUOTATION SHEET",{name:"맑은 고딕",size:16,bold:true},mid("center"));s.getRow(1).height=22.5;s.getRow(2).height=22.5;s.addImage(logo,{tl:{col:0.1,row:0.15},ext:{width:126,height:48}});
+  set(s,"T1","Date",f10(),mid("center"));set(s,"U1",dv(H.issued),f10(),mid("center"),'[$-409]d"-"mmm"-"yy;@');set(s,"T2"," Rev. No.",f10(),mid("center"));set(s,"U2",numOr(H.revNo),f10(),mid("center"));
+  const hd=[["A3:A6","No."],["B3:B6","ITEM"],["C3:C6","Draw\nNo."],["D3:D6","Item\nNo."],["E3:E6","Rev\nNo."],["F3:Q3","Description"],["R3:R6","Remark"],["S3:S6","Q'ty"],["T3:T6","Unit Price\n(USD)"],["U3:U6","Amount\n(USD)"],["F4:F6","Material"],["G4:G6","CLASS"],["H4","TYPE"],["I4","SCH"],["J4","SIZE"],["K4:K6","LG"],["L4:P4","Hole Details"],["Q4:Q6","P.P."],["H5:H6","OD"],["I5:I6","ID"],["J5:J6","THK"],["L5:N5","Tube Hole"],["O5:P5","Bolt Hole"],["L6","Ø"],["M6","Q'ty"],["N6","G.V."],["O6","Ø"],["P6","Q'ty"]];
+  hd.forEach(([rg,t])=>{if(rg.includes(":"))s.mergeCells(rg);set(s,rg.split(":")[0],t,f10({bold:true}),ctr)});[3,4,5,6,7].forEach(r=>s.getRow(r).height=16.5);
+  s.mergeCells("A7:U7");set(s,"A7",H.subject,f10({bold:true}),mid("left"));
+  rows.forEach((r,i)=>{const it=Q.items[i],Rn=8+i;s.getRow(Rn).height=22.5;
+    const vals=[i+1,it.name,it.drawNo,it.itemNo,it.rev,it.material,"",numOr(it.od),numOr(it.id),numOr(it.thk),numOr(it.lg),numOr(it.holeD),numOr(it.holeQty),it.gv,numOr(it.boltD),numOr(it.boltQty),it.pp,it.remark,numOr(it.qty),r.price,{formula:`T${Rn}*S${Rn}`,result:r.amount}];
+    vals.forEach((v,k)=>{const x=s.getCell(Rn,k+1);x.value=v;x.font=f10();x.alignment=mid(k>=19?"left":"center",{wrapText:k===1});if(k>=19)x.numFmt=USD;if((k===11||k===14)&&typeof v==="number")x.numFmt='"Ø"0.00'})});
+  const tot=rev.tot,last=tot-1;s.getRow(tot).height=24.2;s.mergeCells(`A${tot}:R${tot}`);set(s,"A"+tot,"TOTAL",f10({bold:true,underline:true}),mid("center"));set(s,"S"+tot,{formula:`SUM(S8:S${last})`,result:T.qty},f10({bold:true}),mid("center"));s.mergeCells(`T${tot}:U${tot}`);set(s,"T"+tot,{formula:`SUM(U8:U${last})`,result:T.amount},f10({bold:true}),mid("left"),USD);
+  let rr=tot+2;set(s,"A"+rr,"* Remark",f10({bold:true,underline:true}));rr++;Q.remarks.forEach((t,i)=>{set(s,"A"+rr,i+1,f10(),mid("center"));set(s,"B"+rr,t,f10());rr++});
+  rr++;set(s,"A"+rr,"*Note",f10({bold:true,underline:true}));rr++;Q.notes.forEach((t,i)=>{const red={argb:"FFFF0000"};set(s,"A"+rr,i+1,f10({bold:true,color:red}),mid("center"));set(s,"B"+rr,t,f10({bold:true,color:red}));rr++});
+  const end=rr+1;for(let r=tot+1;r<=end;r++)s.getRow(r).height=18;
+  for(let r=1;r<=end;r++)for(let k=1;k<=21;k++){const x=s.getCell(r,k),grid=r>=3&&r<=tot,b={};
+    if(grid||(r<=2&&k>=20)){b.top=thin;b.bottom=thin;b.left=thin;b.right=thin}
+    if(r<=2)b.bottom=r===2?thin:b.bottom;if(r===2&&k<20)b.bottom=thin;
+    if(r===tot)b.top=dbl;if(r===1)b.top=med;if(r===end)b.bottom=med;if(k===1)b.left=med;if(k===21)b.right=med;
+    if(Object.keys(b).length)x.border=b}
+  s.pageSetup.printArea=`A1:U${end}`;
+  if(withCost){
+    const hs=["OD","ID","THK","중량","총중량","단가","소재비","NDE","가공비","튜브홀","G.V","P.P","볼트홀","포장/검사","개당총비용","USD 환산","총소재비","총검사비","총가공비","총포장비","총비용"];
+    hs.forEach((t,k)=>{const x=s.getCell(6,22+k);x.value=t;x.font=F({size:9,bold:true});x.alignment=mid("center");s.getColumn(22+k).width=k<3?6:11});
+    const W='#,##0',put=(Rn,k,v,fmt)=>{const x=s.getCell(Rn,22+k);x.value=v;x.font=F({size:9});x.numFmt=fmt||W;x.alignment=mid("right")};
+    [[5,"환율 "+RATES.fx],[9,"×"+RATES.hole],[10,RATES.gv],[11,RATES.pp],[12,"볼트 "+RATES.bolt+" / 탭 "+(RATES.tap||"-")]].forEach(([k,v])=>{const x=s.getCell(5,22+k);x.value=numOr(v);x.font=F({size:9,bold:true,color:{argb:"FFFF0000"}});x.alignment=mid("center")});
+    rows.forEach((r,i)=>{const it=Q.items[i],Rn=8+i;[numOr(it.od),numOr(it.id),numOr(it.thk),r.w,r.tW,r.unitKg,r.mat,r.nde,r.mach,r.hole,r.gv,r.pp,r.bolt,r.pack,r.unit,r.usd,r.tMat,r.tNde,r.tMach,r.tPack,r.tAll].forEach((v,k)=>put(Rn,k,v,k===15?'#,##0.00':k<3?'General':W));
+      const x=s.getCell(5,28);x.value=r.supplier;x.font=F({size:9,bold:true,color:{argb:"FFFF0000"}})});
+    [T.tMat,T.tNde,T.tMach,T.tPack,T.tAll].forEach((v,k)=>{put(tot+2,16+k,v);const x=s.getCell(tot+3,38+k);x.value=["총소재비","총검사비","총가공비","총포장비","총비용"][k];x.font=F({size:9});x.alignment=mid("center")});
+    put(tot+2,15,T.ratio,'0.0%');const y=s.getCell(tot+3,37);y.value="가공비/총비용";y.font=F({size:9});
+    put(tot+1,4,T.tW,'#,##0.0');put(tot+2,4,n(RATES.netDiv)?T.tW/n(RATES.netDiv):0,'#,##0.0');s.getCell(tot+1,25).value="총중량";s.getCell(tot+2,25).value="순중량";
+  }
+  const buf=await wb.xlsx.writeBuffer();busy("");
+  await saveFile(fname("xlsx"),new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  }catch(e){console.error(e);toast("엑셀을 만들지 못했습니다.")}
+}
+$("btn-xlsx").onclick=()=>exportXlsx(false);
+$("btn-pdf").onclick=async()=>{
+  if(calcQ().T.blocked)return;busy("PDF 만드는 중");
+  try{await loadScript(LIB.h2c);await loadScript(LIB.jspdf);if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const shot=el=>window.html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false});
+    const a=await shot($("doc-cover")),b=await shot($("doc-sheet")),pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4",orientation:"portrait"});
+    const fit=(cv,pw,ph)=>{let w=pw,h=pw*cv.height/cv.width;if(h>ph){h=ph;w=ph*cv.width/cv.height}return [(pw-w)/2,0,w,h]};
+    let f=fit(a,210,297);pdf.addImage(a.toDataURL("image/jpeg",0.92),"JPEG",f[0],f[1],f[2],f[3]);pdf.addPage("a4","landscape");f=fit(b,297,210);pdf.addImage(b.toDataURL("image/jpeg",0.92),"JPEG",f[0],f[1],f[2],f[3]);
+    busy("");await saveFile(fname("pdf"),pdf.output("blob"));
+  }catch(e){console.error(e);toast("PDF를 만들지 못했습니다. 엑셀로 저장한 뒤 엑셀에서 PDF로 내보내 주세요.")}
+};
+
+/* ---------- 연결 ---------- */
+function setRatesPill(){const el=$("st-rates"),m={loading:["단가표 확인 중","mute"],ok:[LOCAL?"단가 파일 적용됨":"단가표 연결됨","ok"],empty:[LOCAL?"단가 파일 없음":"단가표 없음","warn"],off:["단가표에 연결되지 않음","bad"]}[ratesState];el.textContent=m[0];el.className="pill "+m[1]}
+function localDb(){
+  let store={};try{store=JSON.parse(ls.get("djfq_local")||"{}")||{}}catch(e){}
+  const subs=[],persist=()=>ls.set("djfq_local",JSON.stringify(store)),fire=()=>subs.slice().forEach(f=>f());
+  const okW=p=>!/^(config|adj)\//.test(p)||isAdmin,deny=()=>{throw {code:"invalid_argument",message:"locked"}};
+  const snap=p=>({id:p.split("/").pop(),exists:p in store,data:()=>p in store?clone(store[p]):undefined});
+  const doc=p=>({id:p.split("/").pop(),path:p,get:async()=>snap(p),
+    set:async d=>{if(!okW(p))deny();store[p]=clone(d);persist();setTimeout(fire,0)},
+    delete:async()=>{if(!okW(p))deny();delete store[p];persist();setTimeout(fire,0)},
+    onSnapshot:next=>{const f=()=>next(snap(p));subs.push(f);setTimeout(f,0);return ()=>{const i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}});
+  const col=(cp,ord,lim)=>{const depth=cp.split("/").length+1,q=()=>{let d=Object.keys(store).filter(k=>k.startsWith(cp+"/")&&k.split("/").length===depth).map(snap);if(ord)d.sort((x,y)=>String(y.data()[ord]||"").localeCompare(String(x.data()[ord]||"")));if(lim)d=d.slice(0,lim);return {docs:d,size:d.length,empty:!d.length}};
+    const nid=()=>"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    return {path:cp,doc:id=>doc(cp+"/"+(id||nid())),add:async d=>{const r=doc(cp+"/"+nid());await r.set(d);return r},orderBy:f=>col(cp,f,lim),limit:k=>col(cp,ord,k),get:async()=>q(),onSnapshot:next=>{const f=()=>next(q());subs.push(f);setTimeout(f,0);return ()=>{}}}};
+  return {doc,collection:p=>col(p),raw:(p,d)=>{store[p]=clone(d);persist();setTimeout(fire,0)}};
+}
+function subscribe(db){
+  const timer=setTimeout(()=>{if(ratesState==="loading"){ratesState="off";setRatesPill()}},10000);
+  db.doc("config/rates").onSnapshot(sn=>{clearTimeout(timer);if(ratesDirty)return;
+    if(sn.exists){const d=clone(sn.data());RATES={...emptyRates(),...d,mats:Array.isArray(d.mats)?d.mats:[],parts:Array.isArray(d.parts)?d.parts:[]};ratesState="ok"}else{RATES=emptyRates();ratesState="empty"}
+    setRatesPill();if(!typing($("form")))renderForm();if(isAdmin&&!typing($("sec-rates")))renderRates();renderOut()},()=>{clearTimeout(timer);ratesState="off";setRatesPill()});
+  db.collection("requests").onSnapshot(sn=>{REQS=sn.docs.map(d=>{const x=clone(d.data());return {...x,id:d.id,raw:x}}).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")));renderOut()},()=>{});
+  db.collection("quotes").orderBy("updatedAt","desc").limit(100).onSnapshot(sn=>{SAVED=sn.docs.map(d=>({...clone(d.data()),id:d.id}));renderSaved()},()=>{});
+  subAdj();renderSaved();renderOut();
+}
+function bootLocal(){
+  cap.db=localDb();$("tabbtn-sec").hidden=false;$("who").textContent="직원 화면";
+  $("up-local").hidden=false;$("up-auto").hidden=true;$("btn-read").hidden=true;$("btn-rates-in").hidden=false;$("btn-qout").hidden=false;$("box-local").hidden=false;
+  $("btn-rates-in").onclick=()=>$("rates-file").click();
+  $("rates-file").onchange=e=>readJsonFile(e.target,o=>{if(!o||o.type!=="djf-rates"||!o.rates){toast("단가 파일이 아닙니다.");return}ratesDirty=false;cap.db.raw("config/rates",o.rates);if(o.pw)ls.set("djfq_pw",o.pw);setAdmin(false);toast("단가 파일을 넣었습니다.")});
+  $("btn-qin").onclick=()=>$("quote-file").click();
+  $("quote-file").onchange=e=>readJsonFile(e.target,o=>{if(!o||o.type!=="djf-quote"||!o.quote){toast("견적 파일이 아닙니다.");return}const q=fixQuote(o.quote);q.updatedAt=new Date().toISOString();cap.db.raw("quotes/"+q.id,q);cap.db.raw("adj/"+q.id,{freight:(o.adj&&o.adj.freight)||"",items:(o.adj&&o.adj.items)||{}});adjDirty=false;Q=q;adjFor="";subAdj();structural();go("doc");toast("견적 파일을 불러왔습니다.")});
+  renderLock();subscribe(cap.db);
+}
+async function boot(){
+  renderForm();renderFiles();renderSaved();renderOut();setRatesPill();
+  if(LOCAL){bootLocal();return}
+  const use=k=>window.claude.use(k).catch(()=>null);
+  use("sample").then(v=>cap.sample=v);use("downloads").then(v=>{cap.downloads=v;if(!v){$("btn-xlsx").hidden=true;$("btn-pdf").hidden=true;$("doc-st").textContent="이 화면에서는 파일 저장을 쓸 수 없습니다."}});
+  use("user").then(async u=>{cap.user=u;if(!u)return;try{isAdmin=!!(await u.canEdit())}catch(e){}try{uid=await u.id()}catch(e){}
+    $("who").textContent=isAdmin?"대표(편집 권한)로 접속":"직원 화면";$("tabbtn-sec").hidden=!isAdmin;renderRates();renderOv();renderOut()});
+  const db=await use("db");cap.db=db;
+  if(!db){ratesState="off";setRatesPill();renderSaved();renderOut();return}
+  subscribe(db);
+}
+boot();
+</script>
+</body>
+</html>
